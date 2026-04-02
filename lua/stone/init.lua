@@ -48,7 +48,12 @@ function M.setup(user_config)
   -- 6. Wire the coordinator (events → domain → persistence)
   require('stone.engine.coordinator').init(events, state)
 
-  -- 7. Initialize checker (subscribes to workspace events)
+  -- 7. Initialize notifications (subscribes to level/badge/streak events)
+  if config.notifications.enabled then
+    require('stone.ui.notify').init(events)
+  end
+
+  -- 8. Initialize checker (subscribes to workspace events)
   require('stone.engine.checker').init(events, state)
 
   -- 8. Set up integrations if configured

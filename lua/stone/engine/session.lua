@@ -72,10 +72,32 @@ function M.open(events, state, config)
   if workspace_panel then
     state:set('session.workspace_buf', workspace_panel.float.bufnr)
     state:set('session.workspace_win', workspace_panel.float.winid)
+
+    -- Workspace: line numbers (respect user's relativenumber), word wrap off, no mouse
+    local ws_win = workspace_panel.float.winid
+    local ws_buf = workspace_panel.float.bufnr
+    vim.api.nvim_set_option_value('number', true, { win = ws_win })
+    vim.api.nvim_set_option_value('relativenumber', vim.o.relativenumber, { win = ws_win })
+    vim.api.nvim_set_option_value('wrap', false, { win = ws_win })
+
+    -- Disable mouse in workspace — forces keyboard-only interaction
+    local mouse_maps = { '<LeftMouse>', '<2-LeftMouse>', '<3-LeftMouse>', '<4-LeftMouse>',
+      '<RightMouse>', '<MiddleMouse>', '<ScrollWheelUp>', '<ScrollWheelDown>',
+      '<LeftDrag>', '<LeftRelease>' }
+    for _, key in ipairs(mouse_maps) do
+      vim.keymap.set('n', key, '<Nop>', { buffer = ws_buf })
+      vim.keymap.set('i', key, '<Nop>', { buffer = ws_buf })
+      vim.keymap.set('v', key, '<Nop>', { buffer = ws_buf })
+    end
   end
   if lesson_panel then
     state:set('session.lesson_buf', lesson_panel.float.bufnr)
     state:set('session.lesson_win', lesson_panel.float.winid)
+
+    -- Lesson pane: word wrap on, no line numbers
+    local lp_win = lesson_panel.float.winid
+    vim.api.nvim_set_option_value('wrap', true, { win = lp_win })
+    vim.api.nvim_set_option_value('linebreak', true, { win = lp_win })
   end
 
   -- Register autocmd group for workspace buffer validation

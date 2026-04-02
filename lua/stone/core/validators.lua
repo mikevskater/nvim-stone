@@ -73,6 +73,69 @@ function M.cursor_position(cursor_pos, expected)
   }
 end
 
+---Check if any buffer line matches a Lua pattern.
+---@param buffer_lines string[] current buffer content
+---@param expected table { pattern: string, line: integer? }
+---@return ValidationResult
+function M.regex_match(buffer_lines, expected)
+  local pattern = expected.pattern
+  if not pattern then
+    return { passed = false, message = 'regex_match: no pattern provided' }
+  end
+
+  -- If specific line is given, only check that line
+  if expected.line then
+    local line = buffer_lines[expected.line]
+    if not line then
+      return { passed = false, message = string.format('Line %d does not exist', expected.line) }
+    end
+    if line:match(pattern) then
+      return { passed = true }
+    end
+    return {
+      passed = false,
+      message = string.format('Line %d does not match pattern "%s"', expected.line, pattern),
+    }
+  end
+
+  -- Check all lines
+  for _, line in ipairs(buffer_lines) do
+    if line:match(pattern) then
+      return { passed = true }
+    end
+  end
+  return {
+    passed = false,
+    message = string.format('No line matches pattern "%s"', pattern),
+  }
+end
+
+---Run a custom validation function.
+---@param context table full validation context
+---@param expected table { fn: function }
+---@return ValidationResult
+function M.custom_fn(context, expected)
+  local fn = expected.fn
+  if type(fn) ~= 'function' then
+    return { passed = false, message = 'custom_fn: expected a function' }
+  end
+
+  local ok, result = pcall(fn, context)
+  if not ok then
+    return { passed = false, message = 'custom_fn error: ' .. tostring(result) }
+  end
+
+  if type(result) == 'boolean' then
+    return { passed = result, message = result and nil or 'Custom check failed' }
+  end
+
+  if type(result) == 'table' and result.passed ~= nil then
+    return result
+  end
+
+  return { passed = false, message = 'custom_fn: invalid return value' }
+end
+
 ---Dispatch a validation check by type.
 ---@param check_type ValidatorType
 ---@param context table validation context (buffer_lines, cursor_pos, etc.)
@@ -83,6 +146,10 @@ function M.validate(check_type, context, expected)
     return M.buffer_match(context.buffer_lines or {}, expected)
   elseif check_type == 'cursor_position' then
     return M.cursor_position(context.cursor_pos or { 1, 0 }, expected)
+  elseif check_type == 'regex_match' then
+    return M.regex_match(context.buffer_lines or {}, expected)
+  elseif check_type == 'custom_fn' then
+    return M.custom_fn(context, expected)
   else
     return { passed = false, message = 'Unknown validator: ' .. tostring(check_type) }
   end

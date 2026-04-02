@@ -49,6 +49,9 @@ function M.atomic_write(path, content)
   fd:flush()
   fd:close()
 
+  -- On Windows, os.rename fails if target exists — remove it first
+  os.remove(path)
+
   local ok, err = os.rename(tmp_path, path)
   if not ok then
     os.remove(tmp_path)
