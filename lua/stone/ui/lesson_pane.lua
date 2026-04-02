@@ -1,0 +1,215 @@
+-- stone/ui/lesson_pane.lua
+-- Single-purpose: build instruction pane content using nvim-float ContentBuilder.
+-- Dependencies: nvim-float, lib/events
+
+local M = {}
+
+---Build star display spans.
+---@param stars integer earned stars (0-3)
+---@param max_stars integer total possible stars
+---@return table[] spans
+local function build_star_spans(stars, max_stars)
+  local spans = {}
+  for i = 1, max_stars do
+    if i <= stars then
+      table.insert(spans, { text = '★ ', style = 'stone_star_filled' })
+    else
+      table.insert(spans, { text = '☆ ', style = 'stone_star_empty' })
+    end
+  end
+  return spans
+end
+
+---Build a text progress bar as spans.
+---@param current integer
+---@param total integer
+---@param width integer bar character width
+---@return table[] spans
+local function build_progress_bar(current, total, width)
+  local ratio = total > 0 and (current / total) or 0
+  local filled = math.floor(ratio * width)
+  local empty = width - filled
+
+  return {
+    { text = string.rep('█', filled), style = 'stone_progress_filled' },
+    { text = string.rep('░', empty), style = 'stone_progress_empty' },
+    { text = string.format(' %d/%d', current, total), style = 'muted' },
+  }
+end
+
+---Render the header section (belt, title, stars) into a ContentBuilder.
+---@param cb table ContentBuilder
+---@param state State
+---@param lesson table
+local function render_header(cb, state, lesson)
+  local belt_style = 'stone_belt_' .. lesson.belt_name
+
+  cb:blank()
+  cb:spans({
+    { text = '  Belt: ', style = 'label' },
+    { text = lesson.belt_name:upper(), style = belt_style },
+    { text = string.format('  Lesson %s', lesson.id), style = 'muted' },
+  })
+  cb:blank()
+
+  cb:styled('  ' .. lesson.title, 'stone_title')
+  cb:blank()
+
+  local progress = state:get('progress.lessons.' .. lesson.id) or {}
+  local stars = progress.stars or 0
+  local star_spans = build_star_spans(stars, 3)
+  table.insert(star_spans, 1, { text = '  ', style = 'muted' })
+  cb:spans(star_spans)
+  cb:blank()
+end
+
+---Render the lesson pane for the current exercise (in-progress state).
+---@param panel_state table nvim-float multi-panel state
+---@param state State
+---@param lesson table lesson definition
+---@param exercise_index integer
+---@param hints_revealed integer
+function M.render(panel_state, state, lesson, exercise_index, hints_revealed)
+  local lesson_panel = panel_state.panels.lesson
+  if not lesson_panel then
+    return
+  end
+
+  local nf = require('nvim-float')
+  local cb = nf.content_builder()
+  local exercise = lesson.exercises[exercise_index]
+
+  render_header(cb, state, lesson)
+
+  -- Objective
+  cb:separator()
+  cb:styled('  OBJECTIVE:', 'stone_objective')
+  cb:text('  ' .. exercise.instruction)
+  cb:blank()
+
+  -- Keys introduced
+  if lesson.keys_introduced and #lesson.keys_introduced > 0 then
+    cb:spans({
+      { text = '  KEYS: ', style = 'label' },
+      { text = table.concat(lesson.keys_introduced, '  '), style = 'stone_keystroke' },
+    })
+    cb:blank()
+  end
+
+  -- Hints (hidden/revealed based on count)
+  cb:separator()
+  cb:styled('  HINTS', 'label')
+  local hints = exercise.hints or {}
+  for i, hint_text in ipairs(hints) do
+    if i <= hints_revealed then
+      cb:spans({
+        { text = string.format('  [%d] ', i), style = 'muted' },
+        { text = hint_text, style = 'stone_hint' },
+      })
+    else
+      cb:spans({
+        { text = string.format('  [%d] ', i), style = 'muted' },
+        { text = string.rep('─', 30), style = 'stone_hint_hidden' },
+      })
+    end
+  end
+  cb:blank()
+
+  -- Exercise progress bar
+  cb:separator()
+  cb:styled('  PROGRESS', 'label')
+  local bar_spans = build_progress_bar(exercise_index - 1, #lesson.exercises, 25)
+  table.insert(bar_spans, 1, { text = '  ', style = 'muted' })
+  cb:spans(bar_spans)
+  cb:blank()
+
+  -- Controls reminder
+  cb:separator()
+  cb:muted('  :Stone hint  :Stone reset')
+  cb:muted('  :Stone skip  :Stone quit')
+
+  -- Render to the lesson panel buffer
+  local ns = vim.api.nvim_create_namespace('stone_lesson_pane')
+  cb:render_to_buffer(lesson_panel.float.bufnr, ns)
+end
+
+---Render the lesson pane in exercise-complete state (stars + all hints revealed).
+---@param panel_state table nvim-float multi-panel state
+---@param state State
+---@param lesson table lesson definition
+---@param exercise_index integer
+---@param is_last_exercise boolean
+function M.render_complete(panel_state, state, lesson, exercise_index, is_last_exercise)
+  local lesson_panel = panel_state.panels.lesson
+  if not lesson_panel then
+    return
+  end
+
+  local nf = require('nvim-float')
+  local cb = nf.content_builder()
+  local exercise = lesson.exercises[exercise_index]
+
+  render_header(cb, state, lesson)
+
+  -- Success banner
+  cb:separator()
+  cb:blank()
+  if is_last_exercise then
+    cb:styled('  LESSON COMPLETE!', 'stone_success')
+  else
+    cb:styled('  EXERCISE COMPLETE!', 'stone_success')
+  end
+  cb:blank()
+
+  -- Show objective as completed
+  cb:spans({
+    { text = '  ✓ ', style = 'stone_success' },
+    { text = exercise.instruction, style = 'muted' },
+  })
+  cb:blank()
+
+  -- Stars earned (placeholder until scorer exists in Phase 1)
+  cb:styled('  RATING:', 'label')
+  local star_spans = build_star_spans(1, 3) -- 1 star default until scorer
+  table.insert(star_spans, 1, { text = '  ', style = 'muted' })
+  cb:spans(star_spans)
+  cb:muted('  (scoring available in a future update)')
+  cb:blank()
+
+  -- All hints revealed
+  local hints = exercise.hints or {}
+  if #hints > 0 then
+    cb:separator()
+    cb:styled('  HINTS (revealed)', 'label')
+    for i, hint_text in ipairs(hints) do
+      cb:spans({
+        { text = string.format('  [%d] ', i), style = 'muted' },
+        { text = hint_text, style = 'stone_hint' },
+      })
+    end
+    cb:blank()
+  end
+
+  -- Progress bar (mark current exercise as done)
+  cb:separator()
+  cb:styled('  PROGRESS', 'label')
+  local bar_spans = build_progress_bar(exercise_index, #lesson.exercises, 25)
+  table.insert(bar_spans, 1, { text = '  ', style = 'muted' })
+  cb:spans(bar_spans)
+  cb:blank()
+
+  -- Next action prompt
+  cb:separator()
+  cb:blank()
+  if is_last_exercise then
+    cb:styled('  Press <Enter> to finish lesson', 'stone_objective')
+  else
+    cb:styled('  Press <Enter> for next exercise', 'stone_objective')
+  end
+  cb:muted('  :Stone quit to exit')
+
+  local ns = vim.api.nvim_create_namespace('stone_lesson_pane')
+  cb:render_to_buffer(lesson_panel.float.bufnr, ns)
+end
+
+return M

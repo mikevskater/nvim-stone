@@ -30,12 +30,24 @@ function M.setup(user_config)
   state = State.new({}, events)
 
   -- 3. Register stone styles/highlights with nvim-float
-  -- require('stone.ui.theme').register()
+  local theme_ok, theme = pcall(require, 'stone.ui.theme')
+  if theme_ok then
+    theme.register()
+  end
 
-  -- 4. Wire the coordinator (subscribes to events, connects domain -> persistence)
-  -- require('stone.engine.coordinator').init(events, state, require('stone.data.store'))
+  -- 4. Initialize data store
+  local store = require('stone.data.store')
+  store.init()
 
-  -- 5. Set up integrations if configured
+  -- 5. Load progress (detects first run)
+  local progress, is_first_run = store.load()
+  state:set('progress', progress)
+  state:set('is_first_run', is_first_run)
+
+  -- 6. Initialize checker (subscribes to workspace events)
+  require('stone.engine.checker').init(events, state)
+
+  -- 7. Set up integrations if configured
   if config.statusline then
     -- require('stone.integrations.statusline').init(state)
   end
@@ -46,52 +58,110 @@ end
 ---Open the dashboard (default :Stone behavior).
 function M.dashboard()
   M._ensure_setup()
-  -- require('stone.ui.dashboard').open(events, state)
-  vim.notify('Stone: dashboard not yet implemented', vim.log.levels.INFO)
+
+  -- Show welcome screen on first run
+  if state:get('is_first_run') then
+    require('stone.ui.welcome').show(events)
+    state:set('is_first_run', false)
+    return
+  end
+
+  -- Dashboard not yet implemented — start first test lesson as demo
+  vim.notify('Stone: dashboard coming soon. Starting test lesson...', vim.log.levels.INFO)
+  M.start('test.1')
 end
 
 ---Start a specific lesson.
 ---@param lesson_id string?
 function M.start(lesson_id)
   M._ensure_setup()
-  -- require('stone.engine.session').open(events, state)
-  -- require('stone.engine.runner').start(lesson_id, events, state)
-  vim.notify('Stone: lesson runner not yet implemented', vim.log.levels.INFO)
+
+  -- Find lesson from test lessons
+  local test_lessons = require('stone.data.test_lessons').get_lessons()
+  local lesson = nil
+  for _, l in ipairs(test_lessons) do
+    if l.id == (lesson_id or 'test.1') then
+      lesson = l
+      break
+    end
+  end
+
+  if not lesson then
+    vim.notify('Stone: lesson not found: ' .. tostring(lesson_id), vim.log.levels.WARN)
+    return
+  end
+
+  -- Open session layout
+  local session = require('stone.engine.session')
+  if not session.is_active() then
+    local config = require('stone.config').get()
+    session.open(events, state, config)
+  end
+
+  -- Start the lesson runner
+  require('stone.engine.runner').start(lesson, events, state)
 end
 
 ---Reveal the next hint tier.
 function M.hint()
   M._ensure_setup()
-  -- require('stone.engine.hints').reveal(events, state)
-  vim.notify('Stone: hints not yet implemented', vim.log.levels.INFO)
+  if not state:get('session.active') then
+    vim.notify('Stone: no active session', vim.log.levels.WARN)
+    return
+  end
+
+  local hints_revealed = (state:get('current.hints_revealed') or 0) + 1
+  state:set('current.hints_revealed', hints_revealed)
+
+  -- Re-render lesson pane with updated hints
+  local panel_state_val = state:get('session.panel_state')
+  local lesson = state:get('current.lesson')
+  local exercise_index = state:get('current.exercise_index')
+  if panel_state_val and lesson and exercise_index then
+    require('stone.ui.lesson_pane').render(
+      panel_state_val, state, lesson, exercise_index, hints_revealed
+    )
+  end
+
+  events:emit('hint:revealed', { tier = hints_revealed })
 end
 
 ---Reset the current exercise.
 function M.reset()
   M._ensure_setup()
-  -- require('stone.engine.runner').reset(events, state)
-  vim.notify('Stone: reset not yet implemented', vim.log.levels.INFO)
+  require('stone.engine.runner').reset(events, state)
 end
 
 ---Skip the current lesson.
 function M.skip()
   M._ensure_setup()
-  -- require('stone.engine.runner').skip(events, state)
-  vim.notify('Stone: skip not yet implemented', vim.log.levels.INFO)
+  require('stone.engine.runner').skip(events, state)
 end
 
 ---Quit the current session.
 function M.quit()
   M._ensure_setup()
-  -- require('stone.engine.session').close()
-  -- events:emit('session:closed')
-  vim.notify('Stone: quit not yet implemented', vim.log.levels.INFO)
+  require('stone.engine.runner').cleanup()
+  require('stone.engine.checker').cleanup()
+  require('stone.engine.session').close()
+  state:set('session.active', false)
+  state:set('session.panel_state', nil)
+  state:set('current.lesson', nil)
 end
 
 ---Show quick progress summary.
 function M.progress()
   M._ensure_setup()
-  vim.notify('Stone: progress not yet implemented', vim.log.levels.INFO)
+  local progress = state:get('progress') or {}
+  local profile = progress.profile or {}
+  local streak = progress.streak or {}
+  vim.notify(string.format(
+    'Stone: Level %d (%s) | XP: %d | Streak: %d days',
+    profile.level or 1,
+    profile.rank or 'Wanderer',
+    profile.total_xp or 0,
+    streak.current or 0
+  ), vim.log.levels.INFO)
 end
 
 ---Ensure setup() has been called, auto-call with defaults if not.

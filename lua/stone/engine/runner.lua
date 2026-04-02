@@ -1,0 +1,218 @@
+-- stone/engine/runner.lua
+-- Single-purpose: lesson lifecycle coordinator (start -> exercises -> complete).
+-- Dependencies: lib/events, ui/lesson_pane, ui/workspace
+
+local M = {}
+
+---@type function? unsubscribe for exercise:complete
+local unsub_complete = nil
+
+---@type boolean guard against multiple completion fires
+local completing = false
+
+---@type integer? keymap buffer for Enter-to-continue
+local continue_buf = nil
+
+---Start a lesson.
+---@param lesson table lesson definition
+---@param events EventBus
+---@param state State
+function M.start(lesson, events, state)
+  completing = false
+  state:set('current.lesson', lesson)
+  state:set('current.exercise_index', 1)
+  state:set('current.keystrokes', 0)
+  state:set('current.hints_revealed', 0)
+  state:set('current.elapsed_seconds', 0)
+
+  -- Subscribe to exercise completion
+  if unsub_complete then
+    unsub_complete()
+  end
+  unsub_complete = events:on('exercise:complete', function(data)
+    M._on_exercise_complete(events, state, data)
+  end)
+
+  -- Load the first exercise
+  M._load_exercise(events, state)
+
+  events:emit('lesson:start', { lesson = lesson })
+end
+
+---Load the current exercise into the workspace.
+---@param events EventBus
+---@param state State
+function M._load_exercise(events, state)
+  local lesson = state:get('current.lesson')
+  local exercise_index = state:get('current.exercise_index')
+  if not lesson or not exercise_index then
+    return
+  end
+
+  local exercise = lesson.exercises[exercise_index]
+  if not exercise then
+    return
+  end
+
+  -- Reset completion guard for new exercise
+  completing = false
+
+  -- Remove any pending continue keymap
+  M._clear_continue_keymap()
+
+  -- Set up workspace with exercise content
+  local workspace = require('stone.ui.workspace')
+  workspace.setup_exercise(state, exercise)
+  workspace.clear_status(state)
+
+  -- Render lesson pane
+  local panel_state = state:get('session.panel_state')
+  if panel_state then
+    local lesson_pane = require('stone.ui.lesson_pane')
+    lesson_pane.render(
+      panel_state,
+      state,
+      lesson,
+      exercise_index,
+      state:get('current.hints_revealed') or 0
+    )
+  end
+end
+
+---Handle exercise completion — show results and wait for Enter.
+---@param events EventBus
+---@param state State
+---@param data table { exercise_index, lesson_id }
+function M._on_exercise_complete(events, state, data)
+  if completing then
+    return
+  end
+  completing = true
+
+  local lesson = state:get('current.lesson')
+  if not lesson then
+    return
+  end
+
+  local exercise_index = state:get('current.exercise_index')
+  local is_last = exercise_index >= #lesson.exercises
+
+  -- Show success in workspace
+  local workspace = require('stone.ui.workspace')
+  workspace.show_success(state)
+
+  -- Render completion view in lesson pane (stars + all hints)
+  local panel_state = state:get('session.panel_state')
+  if panel_state then
+    local lesson_pane = require('stone.ui.lesson_pane')
+    lesson_pane.render_complete(panel_state, state, lesson, exercise_index, is_last)
+  end
+
+  -- Set up Enter keymap on workspace buffer to advance
+  M._set_continue_keymap(events, state, is_last)
+end
+
+---Set a temporary <Enter> keymap on the workspace buffer to advance.
+---@param events EventBus
+---@param state State
+---@param is_last boolean whether this is the last exercise
+function M._set_continue_keymap(events, state, is_last)
+  local workspace_buf = state:get('session.workspace_buf')
+  if not workspace_buf or not vim.api.nvim_buf_is_valid(workspace_buf) then
+    return
+  end
+
+  continue_buf = workspace_buf
+
+  vim.keymap.set('n', '<CR>', function()
+    M._clear_continue_keymap()
+    if is_last then
+      M._complete_lesson(events, state)
+    else
+      local exercise_index = state:get('current.exercise_index')
+      state:set('current.exercise_index', exercise_index + 1)
+      state:set('current.hints_revealed', 0)
+      M._load_exercise(events, state)
+    end
+  end, { buffer = workspace_buf, nowait = true, desc = 'Stone: continue to next exercise' })
+end
+
+---Remove the temporary continue keymap.
+function M._clear_continue_keymap()
+  if continue_buf and vim.api.nvim_buf_is_valid(continue_buf) then
+    pcall(vim.keymap.del, 'n', '<CR>', { buffer = continue_buf })
+  end
+  continue_buf = nil
+end
+
+---Handle lesson completion.
+---@param events EventBus
+---@param state State
+function M._complete_lesson(events, state)
+  local lesson = state:get('current.lesson')
+  if not lesson then
+    return
+  end
+
+  events:emit('lesson:complete', {
+    lesson = lesson,
+    lesson_id = lesson.id,
+    keystrokes = state:get('current.keystrokes') or 0,
+    hints_used = state:get('current.hints_revealed') or 0,
+    elapsed = state:get('current.elapsed_seconds') or 0,
+  })
+
+  vim.notify(string.format('Stone: Lesson "%s" complete!', lesson.title), vim.log.levels.INFO)
+end
+
+---Reset the current exercise to its initial state.
+---@param events EventBus
+---@param state State
+function M.reset(events, state)
+  if not state:get('session.active') then
+    return
+  end
+
+  completing = false
+  state:set('current.keystrokes', 0)
+  state:set('current.hints_revealed', 0)
+  M._load_exercise(events, state)
+
+  local lesson = state:get('current.lesson')
+  local exercise_index = state:get('current.exercise_index')
+  events:emit('lesson:reset', { lesson = lesson, exercise_index = exercise_index })
+end
+
+---Skip the current lesson with 0 XP.
+---@param events EventBus
+---@param state State
+function M.skip(events, state)
+  if not state:get('session.active') then
+    return
+  end
+
+  local lesson = state:get('current.lesson')
+  if lesson then
+    events:emit('lesson:complete', {
+      lesson = lesson,
+      lesson_id = lesson.id,
+      keystrokes = 0,
+      hints_used = 0,
+      elapsed = 0,
+      skipped = true,
+    })
+    vim.notify(string.format('Stone: Skipped "%s" (0 XP)', lesson.title), vim.log.levels.INFO)
+  end
+end
+
+---Clean up runner state.
+function M.cleanup()
+  completing = false
+  M._clear_continue_keymap()
+  if unsub_complete then
+    unsub_complete()
+    unsub_complete = nil
+  end
+end
+
+return M
