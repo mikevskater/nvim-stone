@@ -1,0 +1,170 @@
+-- stone/engine/coordinator.lua
+-- Single-purpose: event hub wiring — subscribes to events, calls domain logic, persists results.
+-- Dependencies: lib/events, core/scorer, core/stars, core/leveler, core/streaks, data/store
+
+local M = {}
+
+---@type function[] unsubscribe handles
+local unsubs = {}
+
+---Initialize the coordinator — subscribe to all relevant events.
+---@param events EventBus
+---@param state State
+function M.init(events, state)
+  M.cleanup()
+
+  local scorer = require('stone.core.scorer')
+  local stars_mod = require('stone.core.stars')
+  local leveler = require('stone.core.leveler')
+  local streaks = require('stone.core.streaks')
+  local store = require('stone.data.store')
+  local date = require('stone.lib.date')
+
+  -- Wire: lesson:complete → score → level → streak → persist
+  table.insert(unsubs, events:on('lesson:complete', function(data)
+    if data.skipped then
+      return
+    end
+
+    local lesson = data.lesson
+    local progress = state:get('progress') or {}
+
+    -- Calculate XP per exercise, sum them
+    local total_xp = 0
+    local exercise_count = #lesson.exercises
+    local xp_per_exercise = lesson.xp_base / math.max(exercise_count, 1)
+
+    total_xp = scorer.calculate(
+      lesson.xp_base,
+      data.keystrokes,
+      M._get_lesson_par(lesson),
+      data.hints_used,
+      data.elapsed,
+      M._get_lesson_time_par(lesson)
+    )
+
+    -- Calculate stars
+    local earned_stars = stars_mod.calculate(total_xp, lesson.xp_base)
+
+    -- Update lesson progress (keep best)
+    if not progress.lessons then
+      progress.lessons = {}
+    end
+    local prev = progress.lessons[lesson.id]
+    if not prev then
+      progress.lessons[lesson.id] = {
+        stars = earned_stars,
+        best_xp = total_xp,
+        best_keystrokes = data.keystrokes,
+        best_time_seconds = data.elapsed,
+        attempts = 1,
+        hints_used = data.hints_used,
+        first_completed_at = date.now(),
+        last_completed_at = date.now(),
+      }
+    else
+      prev.attempts = (prev.attempts or 0) + 1
+      prev.last_completed_at = date.now()
+      if total_xp > (prev.best_xp or 0) then
+        prev.best_xp = total_xp
+      end
+      if earned_stars > (prev.stars or 0) then
+        prev.stars = earned_stars
+      end
+      if data.keystrokes < (prev.best_keystrokes or math.huge) then
+        prev.best_keystrokes = data.keystrokes
+      end
+      if data.elapsed < (prev.best_time_seconds or math.huge) then
+        prev.best_time_seconds = data.elapsed
+      end
+    end
+
+    -- Update profile XP
+    if not progress.profile then
+      progress.profile = { total_xp = 0, level = 1, rank = 'Wanderer', current_belt = 1 }
+    end
+    progress.profile.total_xp = (progress.profile.total_xp or 0) + total_xp
+
+    -- Recalculate level
+    local old_level = progress.profile.level or 1
+    local new_level, new_rank = leveler.calculate(progress.profile.total_xp)
+    progress.profile.level = new_level
+    progress.profile.rank = new_rank
+
+    -- Update streak
+    if not progress.streak then
+      progress.streak = { current = 0, longest = 0, last_date = nil, shield_available = false }
+    end
+    local new_streak, milestone = streaks.update(progress.streak)
+    progress.streak = new_streak
+
+    -- Persist
+    state:set('progress', progress)
+    store.save(progress)
+
+    -- Emit result events
+    events:emit('xp:gained', {
+      amount = total_xp,
+      total = progress.profile.total_xp,
+      stars = earned_stars,
+      source = 'lesson',
+    })
+
+    if new_level > old_level then
+      events:emit('level:up', { new_level = new_level, rank_title = new_rank })
+    end
+
+    if milestone then
+      events:emit('streak:milestone', milestone)
+    end
+
+    events:emit('streak:updated', progress.streak)
+
+    -- Store scoring result on state for UI to read
+    state:set('current.result', {
+      xp = total_xp,
+      stars = earned_stars,
+      keystrokes = data.keystrokes,
+      par = M._get_lesson_par(lesson),
+      elapsed = data.elapsed,
+      hints_used = data.hints_used,
+      lesson_title = lesson.title,
+      level = new_level,
+      rank = new_rank,
+      total_xp = progress.profile.total_xp,
+    })
+  end))
+end
+
+---Sum the par values across all exercises in a lesson.
+---@param lesson table
+---@return integer
+function M._get_lesson_par(lesson)
+  local total = 0
+  for _, ex in ipairs(lesson.exercises or {}) do
+    total = total + (ex.par or 10)
+  end
+  return total
+end
+
+---Get the first exercise's time_par (simplified for now).
+---@param lesson table
+---@return integer?
+function M._get_lesson_time_par(lesson)
+  for _, ex in ipairs(lesson.exercises or {}) do
+    if ex.time_par then
+      return ex.time_par
+    end
+  end
+  return nil
+end
+
+---Clean up all subscriptions.
+function M.cleanup()
+  for _, unsub in ipairs(unsubs) do
+    unsub()
+  end
+  unsubs = {}
+end
+
+return M

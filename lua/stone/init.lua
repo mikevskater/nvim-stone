@@ -35,19 +35,23 @@ function M.setup(user_config)
     theme.register()
   end
 
-  -- 4. Initialize data store
+  -- 4. Initialize data store and load progress
   local store = require('stone.data.store')
   store.init()
-
-  -- 5. Load progress (detects first run)
   local progress, is_first_run = store.load()
   state:set('progress', progress)
   state:set('is_first_run', is_first_run)
 
-  -- 6. Initialize checker (subscribes to workspace events)
+  -- 5. Initialize the registry (index all available lessons)
+  require('stone.data.registry').load()
+
+  -- 6. Wire the coordinator (events → domain → persistence)
+  require('stone.engine.coordinator').init(events, state)
+
+  -- 7. Initialize checker (subscribes to workspace events)
   require('stone.engine.checker').init(events, state)
 
-  -- 7. Set up integrations if configured
+  -- 8. Set up integrations if configured
   if config.statusline then
     -- require('stone.integrations.statusline').init(state)
   end
@@ -66,9 +70,16 @@ function M.dashboard()
     return
   end
 
-  -- Dashboard not yet implemented — start first test lesson as demo
-  vim.notify('Stone: dashboard coming soon. Starting test lesson...', vim.log.levels.INFO)
-  M.start('test.1')
+  -- Dashboard not yet implemented — find next lesson and start it
+  local registry = require('stone.data.registry')
+  local progress = state:get('progress') or {}
+  local next_lesson = registry.get_next_incomplete(progress)
+  if next_lesson then
+    vim.notify(string.format('Stone: continuing with "%s"', next_lesson.title), vim.log.levels.INFO)
+    M.start(next_lesson.id)
+  else
+    vim.notify('Stone: all available lessons completed!', vim.log.levels.INFO)
+  end
 end
 
 ---Start a specific lesson.
@@ -76,15 +87,9 @@ end
 function M.start(lesson_id)
   M._ensure_setup()
 
-  -- Find lesson from test lessons
-  local test_lessons = require('stone.data.test_lessons').get_lessons()
-  local lesson = nil
-  for _, l in ipairs(test_lessons) do
-    if l.id == (lesson_id or 'test.1') then
-      lesson = l
-      break
-    end
-  end
+  -- Find lesson from registry
+  local registry = require('stone.data.registry')
+  local lesson = registry.get(lesson_id or 'test.1')
 
   if not lesson then
     vim.notify('Stone: lesson not found: ' .. tostring(lesson_id), vim.log.levels.WARN)
@@ -97,6 +102,10 @@ function M.start(lesson_id)
     local config = require('stone.config').get()
     session.open(events, state, config)
   end
+
+  -- Start keystroke capture and timer
+  require('stone.engine.input').start(events, state)
+  require('stone.engine.timer').start()
 
   -- Start the lesson runner
   require('stone.engine.runner').start(lesson, events, state)
@@ -129,6 +138,8 @@ end
 ---Reset the current exercise.
 function M.reset()
   M._ensure_setup()
+  require('stone.engine.input').reset(state)
+  require('stone.engine.timer').start()
   require('stone.engine.runner').reset(events, state)
 end
 
@@ -141,6 +152,8 @@ end
 ---Quit the current session.
 function M.quit()
   M._ensure_setup()
+  require('stone.engine.input').stop()
+  require('stone.engine.timer').reset()
   require('stone.engine.runner').cleanup()
   require('stone.engine.checker').cleanup()
   require('stone.engine.session').close()

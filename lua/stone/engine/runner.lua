@@ -1,6 +1,6 @@
 -- stone/engine/runner.lua
 -- Single-purpose: lesson lifecycle coordinator (start -> exercises -> complete).
--- Dependencies: lib/events, ui/lesson_pane, ui/workspace
+-- Dependencies: lib/events, ui/lesson_pane, ui/workspace, engine/timer, engine/input
 
 local M = {}
 
@@ -68,8 +68,7 @@ function M._load_exercise(events, state)
   -- Render lesson pane
   local panel_state = state:get('session.panel_state')
   if panel_state then
-    local lesson_pane = require('stone.ui.lesson_pane')
-    lesson_pane.render(
+    require('stone.ui.lesson_pane').render(
       panel_state,
       state,
       lesson,
@@ -98,14 +97,31 @@ function M._on_exercise_complete(events, state, data)
   local is_last = exercise_index >= #lesson.exercises
 
   -- Show success in workspace
-  local workspace = require('stone.ui.workspace')
-  workspace.show_success(state)
+  require('stone.ui.workspace').show_success(state)
+
+  -- For the last exercise, calculate scoring before rendering
+  if is_last then
+    -- Stop timer and capture final stats
+    local timer = require('stone.engine.timer')
+    local elapsed = timer.stop()
+    state:set('current.elapsed_seconds', elapsed)
+
+    -- Emit lesson:complete — coordinator will calculate score and set state.current.result
+    events:emit('lesson:complete', {
+      lesson = lesson,
+      lesson_id = lesson.id,
+      keystrokes = state:get('current.keystrokes') or 0,
+      hints_used = state:get('current.hints_revealed') or 0,
+      elapsed = elapsed,
+    })
+  end
 
   -- Render completion view in lesson pane (stars + all hints)
   local panel_state = state:get('session.panel_state')
   if panel_state then
-    local lesson_pane = require('stone.ui.lesson_pane')
-    lesson_pane.render_complete(panel_state, state, lesson, exercise_index, is_last)
+    require('stone.ui.lesson_pane').render_complete(
+      panel_state, state, lesson, exercise_index, is_last
+    )
   end
 
   -- Set up Enter keymap on workspace buffer to advance
@@ -127,14 +143,14 @@ function M._set_continue_keymap(events, state, is_last)
   vim.keymap.set('n', '<CR>', function()
     M._clear_continue_keymap()
     if is_last then
-      M._complete_lesson(events, state)
+      -- Lesson already scored — load next lesson or notify done
+      M._advance_to_next_lesson(events, state)
     else
-      local exercise_index = state:get('current.exercise_index')
-      state:set('current.exercise_index', exercise_index + 1)
+      state:set('current.exercise_index', state:get('current.exercise_index') + 1)
       state:set('current.hints_revealed', 0)
       M._load_exercise(events, state)
     end
-  end, { buffer = workspace_buf, nowait = true, desc = 'Stone: continue to next exercise' })
+  end, { buffer = workspace_buf, nowait = true, desc = 'Stone: continue' })
 end
 
 ---Remove the temporary continue keymap.
@@ -145,24 +161,26 @@ function M._clear_continue_keymap()
   continue_buf = nil
 end
 
----Handle lesson completion.
+---After lesson complete, try to advance to next lesson or close.
 ---@param events EventBus
 ---@param state State
-function M._complete_lesson(events, state)
+function M._advance_to_next_lesson(events, state)
   local lesson = state:get('current.lesson')
   if not lesson then
     return
   end
 
-  events:emit('lesson:complete', {
-    lesson = lesson,
-    lesson_id = lesson.id,
-    keystrokes = state:get('current.keystrokes') or 0,
-    hints_used = state:get('current.hints_revealed') or 0,
-    elapsed = state:get('current.elapsed_seconds') or 0,
-  })
+  local registry = require('stone.data.registry')
+  local next_lesson = registry.get_next(lesson.id)
 
-  vim.notify(string.format('Stone: Lesson "%s" complete!', lesson.title), vim.log.levels.INFO)
+  if next_lesson then
+    -- Reset input/timer for next lesson
+    require('stone.engine.input').reset(state)
+    require('stone.engine.timer').start()
+    M.start(next_lesson, events, state)
+  else
+    vim.notify('Stone: all available lessons completed!', vim.log.levels.INFO)
+  end
 end
 
 ---Reset the current exercise to its initial state.
@@ -202,6 +220,7 @@ function M.skip(events, state)
       skipped = true,
     })
     vim.notify(string.format('Stone: Skipped "%s" (0 XP)', lesson.title), vim.log.levels.INFO)
+    M._advance_to_next_lesson(events, state)
   end
 end
 

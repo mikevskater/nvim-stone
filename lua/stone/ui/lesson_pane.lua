@@ -168,13 +168,44 @@ function M.render_complete(panel_state, state, lesson, exercise_index, is_last_e
   })
   cb:blank()
 
-  -- Stars earned (placeholder until scorer exists in Phase 1)
-  cb:styled('  RATING:', 'label')
-  local star_spans = build_star_spans(1, 3) -- 1 star default until scorer
-  table.insert(star_spans, 1, { text = '  ', style = 'muted' })
-  cb:spans(star_spans)
-  cb:muted('  (scoring available in a future update)')
-  cb:blank()
+  -- Stars and scoring
+  local result = state:get('current.result')
+  if result and is_last_exercise then
+    -- Real scoring from coordinator
+    cb:styled('  RATING:', 'label')
+    local star_spans = build_star_spans(result.stars, 3)
+    table.insert(star_spans, 1, { text = '  ', style = 'muted' })
+    cb:spans(star_spans)
+    cb:blank()
+
+    cb:spans({
+      { text = '  XP Earned: ', style = 'label' },
+      { text = string.format('+%d XP', result.xp), style = 'stone_xp' },
+    })
+    cb:spans({
+      { text = '  Keystrokes: ', style = 'label' },
+      { text = string.format('%d (par: %d)', result.keystrokes, result.par), style = 'muted' },
+    })
+    cb:spans({
+      { text = '  Time: ', style = 'label' },
+      { text = string.format('%ds', result.elapsed or 0), style = 'stone_timer' },
+    })
+    cb:spans({
+      { text = '  Hints Used: ', style = 'label' },
+      { text = tostring(result.hints_used), style = 'muted' },
+    })
+    cb:blank()
+    cb:spans({
+      { text = '  Total XP: ', style = 'label' },
+      { text = string.format('%d', result.total_xp), style = 'stone_xp' },
+      { text = string.format('  Level %d (%s)', result.level, result.rank), style = 'muted' },
+    })
+    cb:blank()
+  else
+    -- Mid-lesson exercise complete (no scoring yet)
+    cb:styled('  EXERCISE PASSED', 'label')
+    cb:blank()
+  end
 
   -- All hints revealed
   local hints = exercise.hints or {}
