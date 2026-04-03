@@ -17,6 +17,7 @@ function M.init(events, state)
   local stars_mod = require('stone.core.stars')
   local leveler = require('stone.core.leveler')
   local streaks = require('stone.core.streaks')
+  local badges = require('stone.core.badges')
   local store = require('stone.data.store')
   local date = require('stone.lib.date')
 
@@ -35,6 +36,11 @@ function M.init(events, state)
   -- Wire: dashboard:browse → open curriculum browser
   table.insert(unsubs, events:on('dashboard:browse', function()
     require('stone.ui.curriculum_browser').open(events, state)
+  end))
+
+  -- Wire: dashboard:achievements → open badge gallery
+  table.insert(unsubs, events:on('dashboard:achievements', function()
+    require('stone.ui.badge_gallery').open(events, state)
   end))
 
   -- Wire: lesson:complete → score → level → streak → persist
@@ -115,9 +121,23 @@ function M.init(events, state)
     local new_streak, milestone = streaks.update(progress.streak)
     progress.streak = new_streak
 
+    -- Check badges
+    local newly_unlocked = badges.check_all(progress)
+    for _, badge in ipairs(newly_unlocked) do
+      if not progress.badges then
+        progress.badges = {}
+      end
+      progress.badges[badge.id] = { unlocked_at = date.now() }
+    end
+
     -- Persist
     state:set('progress', progress)
     store.save(progress)
+
+    -- Emit badge events
+    for _, badge in ipairs(newly_unlocked) do
+      events:emit('badge:unlocked', { id = badge.id, name = badge.name, category = badge.category })
+    end
 
     -- Emit result events
     events:emit('xp:gained', {

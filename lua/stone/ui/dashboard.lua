@@ -155,7 +155,7 @@ function M.open(events, state)
     { key = 'P', label = '  [P]  Practice Arena', event = 'dashboard:practice' },
     { key = 'D', label = '  [D]  Daily Challenge', event = 'dashboard:daily' },
     { key = 'R', label = '  [R]  Recall Drill', event = 'dashboard:recall' },
-    { key = 'A', label = '  [A]  Achievements', event = 'dashboard:achievements' },
+    { key = 'A', label = '  [A]  Achievements', event = 'dashboard:achievements', ready = true },
     { key = 'S', label = '  [S]  Stats & History', event = 'dashboard:stats' },
   }
 
