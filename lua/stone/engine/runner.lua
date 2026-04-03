@@ -65,6 +65,12 @@ function M._load_exercise(events, state)
   workspace.setup_exercise(state, exercise)
   workspace.clear_status(state)
 
+  -- Load key restrictions for this exercise (if any)
+  local workspace_buf = state:get('session.workspace_buf')
+  if workspace_buf then
+    require('stone.engine.restriction').load(exercise, workspace_buf, events)
+  end
+
   -- Render lesson pane
   local panel_state = state:get('session.panel_state')
   if panel_state then
@@ -242,6 +248,7 @@ end
 function M.cleanup()
   completing = false
   M._clear_continue_keymap()
+  require('stone.engine.restriction').cleanup()
   if unsub_complete then
     unsub_complete()
     unsub_complete = nil
