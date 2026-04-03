@@ -124,15 +124,34 @@ function M._on_exercise_complete(events, state, data)
     )
   end
 
-  -- Set up Enter keymap on workspace buffer to advance
-  M._set_continue_keymap(events, state, is_last)
+  if is_last then
+    -- Show results popup with action choices
+    vim.schedule(function()
+      require('stone.ui.results').show(events, state,
+        function() -- Continue
+          M._advance_to_next_lesson(events, state)
+        end,
+        function() -- Dashboard
+          require('stone').quit()
+          vim.schedule(function()
+            require('stone').dashboard()
+          end)
+        end,
+        function() -- Quit
+          require('stone').quit()
+        end
+      )
+    end)
+  else
+    -- Set up Enter keymap on workspace buffer to advance to next exercise
+    M._set_continue_keymap(events, state, false)
+  end
 end
 
----Set a temporary <Enter> keymap on the workspace buffer to advance.
+---Set a temporary <Enter> keymap on the workspace buffer to advance to next exercise.
 ---@param events EventBus
 ---@param state State
----@param is_last boolean whether this is the last exercise
-function M._set_continue_keymap(events, state, is_last)
+function M._set_continue_keymap(events, state)
   local workspace_buf = state:get('session.workspace_buf')
   if not workspace_buf or not vim.api.nvim_buf_is_valid(workspace_buf) then
     return
@@ -142,14 +161,9 @@ function M._set_continue_keymap(events, state, is_last)
 
   vim.keymap.set('n', '<CR>', function()
     M._clear_continue_keymap()
-    if is_last then
-      -- Lesson already scored — load next lesson or notify done
-      M._advance_to_next_lesson(events, state)
-    else
-      state:set('current.exercise_index', state:get('current.exercise_index') + 1)
-      state:set('current.hints_revealed', 0)
-      M._load_exercise(events, state)
-    end
+    state:set('current.exercise_index', state:get('current.exercise_index') + 1)
+    state:set('current.hints_revealed', 0)
+    M._load_exercise(events, state)
   end, { buffer = workspace_buf, nowait = true, desc = 'Stone: continue' })
 end
 

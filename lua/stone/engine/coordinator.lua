@@ -130,6 +130,13 @@ function M.init(events, state)
       progress.badges[badge.id] = { unlocked_at = date.now() }
     end
 
+    -- Store new badges for results popup
+    local new_badge_info = {}
+    for _, badge in ipairs(newly_unlocked) do
+      table.insert(new_badge_info, { name = badge.name, description = badge.description })
+    end
+    state:set('current.new_badges', #new_badge_info > 0 and new_badge_info or nil)
+
     -- Persist
     state:set('progress', progress)
     store.save(progress)

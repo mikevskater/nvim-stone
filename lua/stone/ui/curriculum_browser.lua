@@ -90,18 +90,26 @@ function M.open(events, state)
       end
 
       local done, total = belt_stats(belt.num, lessons, lesson_progress)
+      local unlocked = registry.is_belt_unlocked(belt.num, progress)
       local is_expanded = expanded[belt.num]
       local chevron = is_expanded and '▾' or '▸'
 
       -- Belt header row (tracked action — Enter to expand/collapse)
       local progress_text = string.format(' (%d/%d)', done, total)
-      local check = done == total and ' ✓' or ''
+      local suffix = not unlocked and ' 🔒' or (done == total and ' ✓' or '')
 
       cb:spans({ cb:action(
-        string.format('  %s  %s%s%s', chevron, belt.name, progress_text, check),
+        string.format('  %s  %s%s%s', chevron, belt.name, progress_text, suffix),
         {
           name = 'belt_' .. belt.num,
           on_interact = function()
+            if not unlocked then
+              vim.notify(
+                string.format('Stone: %s is locked — complete more of the previous belt', belt.name),
+                vim.log.levels.INFO
+              )
+              return
+            end
             expanded[belt.num] = not expanded[belt.num]
             render()
           end,

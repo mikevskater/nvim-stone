@@ -17,7 +17,7 @@ function M.init(events)
   end))
 
   table.insert(unsubs, events:on('badge:unlocked', function(data)
-    M.show_badge(data.badge_name)
+    M.show_badge(data.name)
   end))
 
   table.insert(unsubs, events:on('streak:milestone', function(data)

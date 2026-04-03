@@ -83,18 +83,49 @@ function M.get_belt_lessons(belt_number)
   return result
 end
 
----Get the first incomplete lesson (for "Continue" action).
----@param progress table progress.lessons from store
+---Get the first incomplete lesson in an unlocked belt (for "Continue" action).
+---@param progress table full progress state
 ---@return table? next_lesson
 function M.get_next_incomplete(progress)
   M.load()
   local lesson_progress = progress.lessons or {}
   for _, lesson in ipairs(ordered) do
     if not lesson_progress[lesson.id] then
-      return lesson
+      if M.is_belt_unlocked(lesson.belt or 1, progress) then
+        return lesson
+      end
     end
   end
   return nil
+end
+
+---Check if a belt is unlocked based on previous belt completion.
+---Belt 1 is always unlocked. Belt N+1 requires threshold% of Belt N.
+---@param belt_num integer
+---@param progress table full progress state
+---@return boolean unlocked
+function M.is_belt_unlocked(belt_num, progress)
+  if belt_num <= 1 then
+    return true
+  end
+
+  local config = require('stone.config').get()
+  local threshold = config.scoring.belt_unlock_threshold or 0.8
+
+  local prev_lessons = M.get_belt_lessons(belt_num - 1)
+  if #prev_lessons == 0 then
+    return true
+  end
+
+  local completed = 0
+  local lesson_progress = progress.lessons or {}
+  for _, lesson in ipairs(prev_lessons) do
+    if lesson_progress[lesson.id] then
+      completed = completed + 1
+    end
+  end
+
+  return (completed / #prev_lessons) >= threshold
 end
 
 ---Force re-index (e.g., after adding belt modules).

@@ -93,6 +93,16 @@ function M.start(lesson_id)
     return
   end
 
+  -- Check belt unlock gating
+  local progress = state:get('progress') or {}
+  if not registry.is_belt_unlocked(lesson.belt or 1, progress) then
+    vim.notify(
+      string.format('Stone: Belt %d is locked — complete more lessons in the previous belt first', lesson.belt or 1),
+      vim.log.levels.WARN
+    )
+    return
+  end
+
   -- Open session layout
   local session = require('stone.engine.session')
   if not session.is_active() then
