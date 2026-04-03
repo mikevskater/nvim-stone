@@ -33,10 +33,76 @@ function M.start(lesson, events, state)
     M._on_exercise_complete(events, state, data)
   end)
 
-  -- Load the first exercise
-  M._load_exercise(events, state)
+  -- Show intro phase if lesson has intro content
+  if lesson.intro and lesson.intro.text then
+    M._show_intro(events, state, lesson)
+  else
+    M._load_exercise(events, state)
+  end
 
   events:emit('lesson:start', { lesson = lesson })
+end
+
+---Show the lesson intro phase and wait for Enter to begin exercises.
+---@param events EventBus
+---@param state State
+---@param lesson table
+function M._show_intro(events, state, lesson)
+  -- Render intro in lesson pane
+  local panel_state = state:get('session.panel_state')
+  if panel_state then
+    require('stone.ui.lesson_pane').render_intro(panel_state, state, lesson)
+  end
+
+  -- Set workspace to a clean state with intro message
+  local workspace_buf = state:get('session.workspace_buf')
+  if workspace_buf and vim.api.nvim_buf_is_valid(workspace_buf) then
+    vim.api.nvim_buf_set_option(workspace_buf, 'modifiable', true)
+    vim.api.nvim_buf_set_lines(workspace_buf, 0, -1, false, {
+      '',
+      '  Read the introduction on the left pane.',
+      '',
+      '  Press <Enter> when ready to begin.',
+      '',
+    })
+    vim.api.nvim_buf_set_option(workspace_buf, 'modifiable', false)
+  end
+
+  -- Play demo if lesson has one
+  if lesson.intro.demo then
+    local demo_ok, demo = pcall(require, 'stone.engine.demo')
+    if demo_ok then
+      demo.play(events, state, lesson.intro.demo, function()
+        -- After demo, set up Enter keymap to start exercises
+        M._set_intro_continue_keymap(events, state)
+      end)
+      return
+    end
+  end
+
+  -- No demo — just set up Enter keymap
+  M._set_intro_continue_keymap(events, state)
+end
+
+---Set a temporary <Enter> keymap to transition from intro to first exercise.
+---@param events EventBus
+---@param state State
+function M._set_intro_continue_keymap(events, state)
+  local workspace_buf = state:get('session.workspace_buf')
+  if not workspace_buf or not vim.api.nvim_buf_is_valid(workspace_buf) then
+    return
+  end
+
+  continue_buf = workspace_buf
+
+  vim.keymap.set('n', '<CR>', function()
+    M._clear_continue_keymap()
+    -- Re-enable modifiable for exercises
+    if workspace_buf and vim.api.nvim_buf_is_valid(workspace_buf) then
+      vim.api.nvim_buf_set_option(workspace_buf, 'modifiable', true)
+    end
+    M._load_exercise(events, state)
+  end, { buffer = workspace_buf, nowait = true, desc = 'Stone: begin exercises' })
 end
 
 ---Load the current exercise into the workspace.
@@ -194,9 +260,11 @@ function M._advance_to_next_lesson(events, state)
   local next_lesson = registry.get_next(lesson.id)
 
   if next_lesson then
-    -- Reset input/timer for next lesson
+    -- Reset input/timer for next lesson (with live updates)
     require('stone.engine.input').reset(state)
-    require('stone.engine.timer').start()
+    local timer = require('stone.engine.timer')
+    timer.start()
+    timer.start_live(events)
     M.start(next_lesson, events, state)
   else
     vim.notify('Stone: all available lessons completed!', vim.log.levels.INFO)

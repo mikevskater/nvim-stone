@@ -43,6 +43,68 @@ function M.init(events, state)
     require('stone.ui.badge_gallery').open(events, state)
   end))
 
+  -- Wire: lesson:start → initialize session tracking on first lesson
+  table.insert(unsubs, events:on('lesson:start', function()
+    if not state:get('session.tracking_started') then
+      state:set('session.tracking_started', true)
+      state:set('session.xp_earned', 0)
+      state:set('session.lessons_completed', 0)
+      state:set('session.badges_earned', {})
+      state:set('session.best_stars', 0)
+    end
+  end))
+
+  -- Wire: key:pressed → live workspace status update
+  table.insert(unsubs, events:on('key:pressed', function()
+    if not state:get('session.active') then
+      return
+    end
+    local lesson = state:get('current.lesson')
+    local exercise_index = state:get('current.exercise_index')
+    if not lesson or not exercise_index then
+      return
+    end
+    local exercise = lesson.exercises[exercise_index]
+    local workspace = require('stone.ui.workspace')
+    local timer = require('stone.engine.timer')
+    workspace.update_status(state, {
+      keystrokes = state:get('current.keystrokes') or 0,
+      par = exercise and exercise.par or nil,
+      elapsed = timer.elapsed(),
+    })
+  end))
+
+  -- Wire: timer:tick → live workspace status update (for time display)
+  table.insert(unsubs, events:on('timer:tick', function(data)
+    if not state:get('session.active') then
+      return
+    end
+    local lesson = state:get('current.lesson')
+    local exercise_index = state:get('current.exercise_index')
+    if not lesson or not exercise_index then
+      return
+    end
+    local exercise = lesson.exercises[exercise_index]
+    local workspace = require('stone.ui.workspace')
+    workspace.update_status(state, {
+      keystrokes = state:get('current.keystrokes') or 0,
+      par = exercise and exercise.par or nil,
+      elapsed = data.elapsed,
+    })
+  end))
+
+  -- Wire: validation:failed → error flash in workspace
+  local last_error_flash = 0
+  table.insert(unsubs, events:on('validation:failed', function()
+    -- Throttle error flashes to at most once per second
+    local now = vim.loop.hrtime() / 1e9
+    if now - last_error_flash < 1.0 then
+      return
+    end
+    last_error_flash = now
+    require('stone.ui.workspace').show_error(state)
+  end))
+
   -- Wire: lesson:complete → score → level → streak → persist
   table.insert(unsubs, events:on('lesson:complete', function(data)
     if data.skipped then
@@ -163,6 +225,20 @@ function M.init(events, state)
     end
 
     events:emit('streak:updated', progress.streak)
+
+    -- Update session tracking
+    state:set('session.xp_earned', (state:get('session.xp_earned') or 0) + total_xp)
+    state:set('session.lessons_completed', (state:get('session.lessons_completed') or 0) + 1)
+    if earned_stars > (state:get('session.best_stars') or 0) then
+      state:set('session.best_stars', earned_stars)
+    end
+    if #newly_unlocked > 0 then
+      local existing = state:get('session.badges_earned') or {}
+      for _, badge in ipairs(newly_unlocked) do
+        table.insert(existing, { name = badge.name, description = badge.description })
+      end
+      state:set('session.badges_earned', existing)
+    end
 
     -- Store scoring result on state for UI to read
     state:set('current.result', {

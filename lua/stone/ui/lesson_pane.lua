@@ -63,6 +63,98 @@ local function render_header(cb, state, lesson)
   cb:blank()
 end
 
+---Render the lesson intro phase (concept explanation before exercises begin).
+---@param panel_state table nvim-float multi-panel state
+---@param state State
+---@param lesson table lesson definition
+function M.render_intro(panel_state, state, lesson)
+  local lesson_panel = panel_state.panels.lesson
+  if not lesson_panel then
+    return
+  end
+
+  local intro = lesson.intro
+  if not intro then
+    return
+  end
+
+  local nf = require('nvim-float')
+  local cb = nf.content_builder()
+
+  render_header(cb, state, lesson)
+
+  -- Introduction section
+  cb:separator()
+  cb:blank()
+  cb:styled('  INTRODUCTION', 'stone_objective')
+  cb:blank()
+
+  -- Wrap intro text at ~60 chars for readability
+  local text = intro.text or ''
+  local words = {}
+  for word in text:gmatch('%S+') do
+    table.insert(words, word)
+  end
+  local line = '  '
+  for _, word in ipairs(words) do
+    if #line + #word + 1 > 62 then
+      cb:text(line)
+      line = '  ' .. word
+    else
+      line = line .. (line == '  ' and '' or ' ') .. word
+    end
+  end
+  if line ~= '  ' then
+    cb:text(line)
+  end
+  cb:blank()
+
+  -- Key takeaways
+  if intro.key_takeaways and #intro.key_takeaways > 0 then
+    cb:separator()
+    cb:blank()
+    cb:styled('  KEY TAKEAWAYS', 'label')
+    cb:blank()
+    for _, takeaway in ipairs(intro.key_takeaways) do
+      cb:spans({
+        { text = '  • ', style = 'stone_star_filled' },
+        { text = takeaway, style = 'stone_hint' },
+      })
+    end
+    cb:blank()
+  end
+
+  -- Keys introduced
+  if lesson.keys_introduced and #lesson.keys_introduced > 0 then
+    cb:separator()
+    cb:blank()
+    cb:spans({
+      { text = '  KEYS: ', style = 'label' },
+      { text = table.concat(lesson.keys_introduced, '  '), style = 'stone_keystroke' },
+    })
+    cb:blank()
+  end
+
+  -- Exercise count preview
+  cb:separator()
+  cb:blank()
+  cb:spans({
+    { text = '  Exercises: ', style = 'label' },
+    { text = tostring(#lesson.exercises), style = 'muted' },
+    { text = string.format('  (~%d min)', lesson.estimated_minutes or 5), style = 'stone_timer' },
+  })
+  cb:blank()
+
+  -- Prompt to begin
+  cb:separator()
+  cb:blank()
+  cb:styled('  Press <Enter> to begin exercises...', 'stone_objective')
+  cb:blank()
+
+  local ns = vim.api.nvim_create_namespace('stone_lesson_pane')
+  cb:render_to_buffer(lesson_panel.float.bufnr, ns)
+end
+
 ---Render the lesson pane for the current exercise (in-progress state).
 ---@param panel_state table nvim-float multi-panel state
 ---@param state State

@@ -110,9 +110,11 @@ function M.start(lesson_id)
     session.open(events, state, config)
   end
 
-  -- Start keystroke capture and timer
+  -- Start keystroke capture and timer (with live updates)
   require('stone.engine.input').start(events, state)
-  require('stone.engine.timer').start()
+  local timer = require('stone.engine.timer')
+  timer.start()
+  timer.start_live(events)
 
   -- Start the lesson runner
   require('stone.engine.runner').start(lesson, events, state)
@@ -146,7 +148,9 @@ end
 function M.reset()
   M._ensure_setup()
   require('stone.engine.input').reset(state)
-  require('stone.engine.timer').start()
+  local timer = require('stone.engine.timer')
+  timer.start()
+  timer.start_live(events)
   require('stone.engine.runner').reset(events, state)
 end
 
@@ -156,17 +160,45 @@ function M.skip()
   require('stone.engine.runner').skip(events, state)
 end
 
----Quit the current session.
+---Quit the current session (show summary if work was done).
 function M.quit()
   M._ensure_setup()
-  require('stone.engine.input').stop()
-  require('stone.engine.timer').reset()
-  require('stone.engine.runner').cleanup()
-  require('stone.engine.checker').cleanup()
-  require('stone.engine.session').close()
-  state:set('session.active', false)
-  state:set('session.panel_state', nil)
-  state:set('current.lesson', nil)
+
+  -- Show session summary if any lessons were completed
+  local session_lessons = state:get('session.lessons_completed') or 0
+  local session_xp = state:get('session.xp_earned') or 0
+
+  local function do_close()
+    require('stone.engine.input').stop()
+    require('stone.engine.timer').reset()
+    require('stone.engine.runner').cleanup()
+    require('stone.engine.checker').cleanup()
+    require('stone.engine.session').close()
+    state:set('session.active', false)
+    state:set('session.panel_state', nil)
+    state:set('session.tracking_started', nil)
+    state:set('current.lesson', nil)
+  end
+
+  if session_lessons > 0 or session_xp > 0 then
+    -- Close session first, then show summary popup
+    require('stone.engine.input').stop()
+    require('stone.engine.timer').reset()
+    require('stone.engine.runner').cleanup()
+    require('stone.engine.checker').cleanup()
+    require('stone.engine.session').close()
+    state:set('session.active', false)
+    state:set('session.panel_state', nil)
+
+    vim.schedule(function()
+      require('stone.ui.session_summary').show(state, function()
+        state:set('session.tracking_started', nil)
+        state:set('current.lesson', nil)
+      end)
+    end)
+  else
+    do_close()
+  end
 end
 
 ---Show quick progress summary.

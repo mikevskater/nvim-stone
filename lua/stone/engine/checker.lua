@@ -93,10 +93,12 @@ function M._run_checks(events, state)
 
   -- Run all validation checks
   local all_passed = true
+  local fail_message = nil
   for _, check in ipairs(exercise.validation) do
     local result = validators.validate(check.type, context, check.expected)
     if not result.passed then
       all_passed = false
+      fail_message = result.message
       break
     end
   end
@@ -105,6 +107,12 @@ function M._run_checks(events, state)
     events:emit('exercise:complete', {
       exercise_index = exercise_index,
       lesson_id = lesson.id,
+    })
+  else
+    events:emit('validation:failed', {
+      exercise_index = exercise_index,
+      lesson_id = lesson.id,
+      message = fail_message,
     })
   end
 end

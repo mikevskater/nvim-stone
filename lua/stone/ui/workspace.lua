@@ -73,7 +73,13 @@ function M.update_status(state, info)
   })
 end
 
----Show success feedback on the workspace.
+---@type integer? namespace for flash extmarks (separate from status)
+local flash_ns = nil
+
+---@type integer? timer handle for clearing flash
+local flash_timer = nil
+
+---Show success feedback on the workspace with auto-clear.
 ---@param state State
 function M.show_success(state)
   local workspace_buf = state:get('session.workspace_buf')
@@ -81,15 +87,84 @@ function M.show_success(state)
     return
   end
 
-  if not ns then
-    ns = vim.api.nvim_create_namespace('stone_workspace_status')
+  if not flash_ns then
+    flash_ns = vim.api.nvim_create_namespace('stone_workspace_flash')
+  end
+
+  -- Clear any previous flash
+  vim.api.nvim_buf_clear_namespace(workspace_buf, flash_ns, 0, -1)
+  if flash_timer then
+    vim.fn.timer_stop(flash_timer)
+    flash_timer = nil
   end
 
   local line_count = vim.api.nvim_buf_line_count(workspace_buf)
-  vim.api.nvim_buf_set_extmark(workspace_buf, ns, math.max(0, line_count - 1), 0, {
+  vim.api.nvim_buf_set_extmark(workspace_buf, flash_ns, math.max(0, line_count - 1), 0, {
     virt_text = { { ' ✓ Correct!', 'StoneSuccess' } },
     virt_text_pos = 'eol',
   })
+
+  -- Highlight all lines briefly with success
+  for i = 0, line_count - 1 do
+    vim.api.nvim_buf_set_extmark(workspace_buf, flash_ns, i, 0, {
+      line_hl_group = 'StoneSuccessFlash',
+    })
+  end
+
+  -- Clear the line highlight after 400ms (keep the checkmark)
+  flash_timer = vim.fn.timer_start(400, function()
+    vim.schedule(function()
+      if workspace_buf and vim.api.nvim_buf_is_valid(workspace_buf) and flash_ns then
+        vim.api.nvim_buf_clear_namespace(workspace_buf, flash_ns, 0, -1)
+        -- Re-add just the checkmark without line highlight
+        local lc = vim.api.nvim_buf_line_count(workspace_buf)
+        vim.api.nvim_buf_set_extmark(workspace_buf, flash_ns, math.max(0, lc - 1), 0, {
+          virt_text = { { ' ✓ Correct!', 'StoneSuccess' } },
+          virt_text_pos = 'eol',
+        })
+      end
+    end)
+    flash_timer = nil
+  end)
+end
+
+---Show error feedback flash on the workspace (brief red flash).
+---@param state State
+function M.show_error(state)
+  local workspace_buf = state:get('session.workspace_buf')
+  if not workspace_buf or not vim.api.nvim_buf_is_valid(workspace_buf) then
+    return
+  end
+
+  if not flash_ns then
+    flash_ns = vim.api.nvim_create_namespace('stone_workspace_flash')
+  end
+
+  -- Clear any previous flash
+  vim.api.nvim_buf_clear_namespace(workspace_buf, flash_ns, 0, -1)
+  if flash_timer then
+    vim.fn.timer_stop(flash_timer)
+    flash_timer = nil
+  end
+
+  local line_count = vim.api.nvim_buf_line_count(workspace_buf)
+
+  -- Highlight all lines with error flash
+  for i = 0, line_count - 1 do
+    vim.api.nvim_buf_set_extmark(workspace_buf, flash_ns, i, 0, {
+      line_hl_group = 'StoneErrorFlash',
+    })
+  end
+
+  -- Clear after 300ms
+  flash_timer = vim.fn.timer_start(300, function()
+    vim.schedule(function()
+      if workspace_buf and vim.api.nvim_buf_is_valid(workspace_buf) and flash_ns then
+        vim.api.nvim_buf_clear_namespace(workspace_buf, flash_ns, 0, -1)
+      end
+    end)
+    flash_timer = nil
+  end)
 end
 
 ---Clear all workspace status virtual text.

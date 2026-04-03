@@ -44,10 +44,37 @@ function M.is_running()
   return running
 end
 
+---@type integer? live update timer handle
+local live_timer = nil
+
+---Start emitting timer:tick events at a regular interval.
+---@param events EventBus
+---@param interval integer? milliseconds between ticks (default 1000)
+function M.start_live(events, interval)
+  M.stop_live()
+  interval = interval or 1000
+  live_timer = vim.fn.timer_start(interval, function()
+    if running then
+      vim.schedule(function()
+        events:emit('timer:tick', { elapsed = M.elapsed() })
+      end)
+    end
+  end, { ['repeat'] = -1 })
+end
+
+---Stop emitting live timer ticks.
+function M.stop_live()
+  if live_timer then
+    vim.fn.timer_stop(live_timer)
+    live_timer = nil
+  end
+end
+
 ---Reset the timer.
 function M.reset()
   running = false
   start_time = nil
+  M.stop_live()
 end
 
 return M

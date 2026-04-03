@@ -64,6 +64,8 @@ function M.register()
     StoneTitle = { fg = '#FFFFFF', bold = true },
     StoneProgressFilled = { fg = '#32CD32' },
     StoneProgressEmpty = { fg = '#555555' },
+    StoneSuccessFlash = { bg = '#1a3a1a' },
+    StoneErrorFlash = { bg = '#3a1a1a' },
   })
 end
 
