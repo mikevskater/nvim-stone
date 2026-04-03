@@ -6,7 +6,8 @@ local M = {}
 
 ---Show the welcome screen for first-time users.
 ---@param events EventBus
-function M.show(events)
+---@param state State
+function M.show(events, state)
   local nf = require('nvim-float')
   local cb = nf.content_builder()
 
@@ -89,12 +90,14 @@ function M.show(events)
     width = 65,
     height = 35,
     border = 'rounded',
+    wrap = true,
     title = ' nvim-stone ',
     title_pos = 'center',
     keymaps = {
       ['<CR>'] = function()
         win:close()
-        events:emit('welcome:start_first_lesson')
+        -- Show the dashboard after welcome
+        require('stone.ui.dashboard').open(events, state)
       end,
       ['q'] = function()
         win:close()

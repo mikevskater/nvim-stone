@@ -70,21 +70,13 @@ function M.dashboard()
 
   -- Show welcome screen on first run
   if state:get('is_first_run') then
-    require('stone.ui.welcome').show(events)
+    require('stone.ui.welcome').show(events, state)
     state:set('is_first_run', false)
     return
   end
 
-  -- Dashboard not yet implemented — find next lesson and start it
-  local registry = require('stone.data.registry')
-  local progress = state:get('progress') or {}
-  local next_lesson = registry.get_next_incomplete(progress)
-  if next_lesson then
-    vim.notify(string.format('Stone: continuing with "%s"', next_lesson.title), vim.log.levels.INFO)
-    M.start(next_lesson.id)
-  else
-    vim.notify('Stone: all available lessons completed!', vim.log.levels.INFO)
-  end
+  -- Open the dashboard
+  require('stone.ui.dashboard').open(events, state)
 end
 
 ---Start a specific lesson.
@@ -180,6 +172,27 @@ function M.progress()
     profile.total_xp or 0,
     streak.current or 0
   ), vim.log.levels.INFO)
+end
+
+---Reset all progress after user confirmation.
+function M.reset_all()
+  M._ensure_setup()
+  vim.ui.input({ prompt = 'Reset ALL progress? Type "yes" to confirm: ' }, function(input)
+    if input ~= 'yes' then
+      vim.notify('Stone: reset cancelled', vim.log.levels.INFO)
+      return
+    end
+    local store = require('stone.data.store')
+    local progress, _ = store.load()
+    -- Overwrite with empty state by re-saving a fresh load
+    local fs = require('stone.lib.fs')
+    local path = store.get_path()
+    fs.delete_file(path)
+    local fresh, is_first = store.load()
+    state:set('progress', fresh)
+    state:set('is_first_run', is_first)
+    vim.notify('Stone: all progress has been reset', vim.log.levels.INFO)
+  end)
 end
 
 ---Ensure setup() has been called, auto-call with defaults if not.

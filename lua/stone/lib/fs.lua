@@ -75,6 +75,16 @@ function M.file_exists(path)
   return vim.fn.filereadable(path) == 1
 end
 
+---Delete a file if it exists.
+---@param path string
+---@return boolean success
+function M.delete_file(path)
+  if M.file_exists(path) then
+    return os.remove(path) ~= nil
+  end
+  return true
+end
+
 ---Check if a directory exists.
 ---@param path string
 ---@return boolean

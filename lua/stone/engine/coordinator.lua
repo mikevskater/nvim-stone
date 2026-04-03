@@ -20,6 +20,18 @@ function M.init(events, state)
   local store = require('stone.data.store')
   local date = require('stone.lib.date')
 
+  -- Wire: dashboard:continue → find next lesson → start it
+  table.insert(unsubs, events:on('dashboard:continue', function()
+    local registry = require('stone.data.registry')
+    local progress = state:get('progress') or {}
+    local next_lesson = registry.get_next_incomplete(progress)
+    if next_lesson then
+      require('stone').start(next_lesson.id)
+    else
+      vim.notify('Stone: all available lessons completed!', vim.log.levels.INFO)
+    end
+  end))
+
   -- Wire: lesson:complete → score → level → streak → persist
   table.insert(unsubs, events:on('lesson:complete', function(data)
     if data.skipped then
