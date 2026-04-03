@@ -34,6 +34,7 @@ local function empty_state()
     concepts = {},
     badges = {},
     spaced_rep = {},
+    daily = nil,
   }
 end
 

@@ -158,11 +158,21 @@ function M.open(events, state)
     recall_label = string.format('  [R]  Recall Drill  (%d due)', due_count)
   end
 
+  -- Build daily challenge label with status
+  local daily_mod = require('stone.core.daily')
+  local daily_state = progress.daily or nil
+  local daily_label = '  [D]  Daily Challenge'
+  if daily_mod.is_completed_today(daily_state) then
+    daily_label = '  [D]  Daily Challenge  (completed today!)'
+  elseif #(vim.tbl_keys(spaced_rep)) > 0 then
+    daily_label = '  [D]  Daily Challenge  (available!)'
+  end
+
   local actions = {
     { key = 'C', label = continue_label, event = 'dashboard:continue', ready = true },
     { key = 'B', label = '  [B]  Browse Curriculum', event = 'dashboard:browse', ready = true },
-    { key = 'P', label = '  [P]  Practice Arena', event = 'dashboard:practice' },
-    { key = 'D', label = '  [D]  Daily Challenge', event = 'dashboard:daily' },
+    { key = 'P', label = '  [P]  Practice Arena', event = 'dashboard:practice', ready = true },
+    { key = 'D', label = daily_label, event = 'dashboard:daily', ready = true },
     { key = 'R', label = recall_label, event = 'dashboard:recall', ready = true },
     { key = 'A', label = '  [A]  Achievements', event = 'dashboard:achievements', ready = true },
     { key = 'S', label = '  [S]  Stats & History', event = 'dashboard:stats' },

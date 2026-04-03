@@ -49,6 +49,16 @@ function M.init(events, state)
     require('stone').review()
   end))
 
+  -- Wire: dashboard:daily → start daily challenge
+  table.insert(unsubs, events:on('dashboard:daily', function()
+    require('stone').daily()
+  end))
+
+  -- Wire: dashboard:practice → open practice arena
+  table.insert(unsubs, events:on('dashboard:practice', function()
+    require('stone.ui.practice_arena').open(events, state)
+  end))
+
   -- Wire: lesson:start → initialize session tracking on first lesson
   table.insert(unsubs, events:on('lesson:start', function()
     if not state:get('session.tracking_started') then
@@ -133,10 +143,11 @@ function M.init(events, state)
     -- Calculate stars from raw XP (before replay/drill reduction)
     local earned_stars = stars_mod.calculate(raw_xp, lesson.xp_base)
 
-    -- Apply XP modifiers for drills and replays
+    -- Apply XP modifiers for drills, dailies, and replays
     local total_xp = raw_xp
     local is_replay = false
     local is_drill = lesson.is_drill or false
+    local is_daily = lesson.is_daily or false
 
     if not progress.lessons then
       progress.lessons = {}
@@ -147,6 +158,14 @@ function M.init(events, state)
       -- Drills award 50% XP (already factored into xp_base via drill_generator,
       -- but we apply the review multiplier here for consistency with design doc)
       -- drill xp_base is already 50% of source belt — no further reduction needed
+    elseif is_daily then
+      -- Daily challenges: XP only awarded once per day (75% already in xp_base)
+      local daily_mod = require('stone.core.daily')
+      if daily_mod.is_completed_today(progress.daily) then
+        -- Replay of today's daily — no additional XP
+        total_xp = 0
+        is_replay = true
+      end
     elseif prev then
       -- Replay: award 50% of calculated XP
       is_replay = true
@@ -160,8 +179,8 @@ function M.init(events, state)
       total_xp = total_xp + improvement_xp
     end
 
-    -- Update lesson progress (keep best) — skip for drills (synthetic IDs)
-    if not is_drill then
+    -- Update lesson progress (keep best) — skip for drills and dailies (synthetic IDs)
+    if not is_drill and not is_daily then
       if not prev then
         progress.lessons[lesson.id] = {
           stars = earned_stars,
@@ -242,6 +261,13 @@ function M.init(events, state)
       scheduler.register_lesson_concepts(progress.spaced_rep, lesson, earned_stars)
     end
 
+    -- Daily challenge: record completion
+    if is_daily then
+      local daily_mod = require('stone.core.daily')
+      progress.daily = daily_mod.record_completion(progress.daily)
+      state:set('daily.active', false)
+    end
+
     -- Persist
     state:set('progress', progress)
     store.save(progress)
@@ -256,7 +282,7 @@ function M.init(events, state)
       amount = total_xp,
       total = progress.profile.total_xp,
       stars = earned_stars,
-      source = is_drill and 'drill' or (is_replay and 'replay' or 'lesson'),
+      source = is_daily and 'daily' or (is_drill and 'drill' or (is_replay and 'replay' or 'lesson')),
       improvement_xp = improvement_xp,
     })
 
@@ -298,6 +324,7 @@ function M.init(events, state)
       total_xp = progress.profile.total_xp,
       is_replay = is_replay,
       is_drill = is_drill,
+      is_daily = is_daily,
       improvement_xp = improvement_xp,
     })
   end))

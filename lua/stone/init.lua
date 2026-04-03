@@ -261,6 +261,68 @@ function M.review()
   )
 end
 
+---Start the daily challenge.
+function M.daily()
+  M._ensure_setup()
+
+  local progress = state:get('progress') or {}
+  local spaced_rep = progress.spaced_rep or {}
+
+  -- Check if there are any completed concepts to draw from
+  local daily = require('stone.core.daily')
+  local concept_ids, concept_lessons = daily.extract_concepts(spaced_rep)
+
+  if #concept_ids == 0 then
+    vim.notify('Stone: complete some lessons first to unlock daily challenges!', vim.log.levels.INFO)
+    return
+  end
+
+  local today = require('stone.lib.date').today()
+
+  -- Check if already completed today
+  local daily_state = progress.daily or nil
+  if daily.is_completed_today(daily_state, today) then
+    vim.notify('Stone: daily challenge already completed today — come back tomorrow!', vim.log.levels.INFO)
+    return
+  end
+
+  -- Generate today's challenge
+  local registry = require('stone.data.registry')
+  local challenge = daily.generate(today, concept_ids, concept_lessons, function(lesson_id)
+    return registry.get(lesson_id)
+  end)
+
+  if not challenge then
+    vim.notify('Stone: could not generate daily challenge — source lessons not found', vim.log.levels.WARN)
+    return
+  end
+
+  -- Mark as daily session
+  state:set('daily.active', true)
+  state:set('daily.challenge', challenge)
+
+  -- Open session layout if not already active
+  local session = require('stone.engine.session')
+  if not session.is_active() then
+    local config = require('stone.config').get()
+    session.open(events, state, config)
+  end
+
+  -- Start keystroke capture and timer
+  require('stone.engine.input').start(events, state)
+  local timer = require('stone.engine.timer')
+  timer.start()
+  timer.start_live(events)
+
+  -- Start the challenge
+  require('stone.engine.runner').start(challenge, events, state)
+
+  vim.notify(
+    string.format("Stone: today's daily challenge — %s", challenge.title),
+    vim.log.levels.INFO
+  )
+end
+
 ---Show quick progress summary.
 function M.progress()
   M._ensure_setup()
