@@ -56,7 +56,13 @@ function M.show(events, state, on_continue, on_dashboard, on_quit)
 
   -- Title
   cb:blank()
-  cb:header('LESSON COMPLETE!')
+  local title = 'LESSON COMPLETE!'
+  if result.is_drill then
+    title = 'DRILL COMPLETE!'
+  elseif result.is_replay then
+    title = 'REPLAY COMPLETE!'
+  end
+  cb:header(title)
   cb:blank()
 
   -- Lesson name
@@ -73,10 +79,22 @@ function M.show(events, state, on_continue, on_dashboard, on_quit)
   cb:blank()
 
   -- XP earned
+  local xp_label = string.format('+%d', result.xp or 0)
+  if result.is_replay then
+    xp_label = xp_label .. ' (replay 50%)'
+  end
   cb:spans({
     { text = '  XP Earned:    ', style = 'muted' },
-    { text = string.format('+%d', result.xp or 0), style = 'stone_xp' },
+    { text = xp_label, style = 'stone_xp' },
   })
+
+  -- Star improvement bonus
+  if (result.improvement_xp or 0) > 0 then
+    cb:spans({
+      { text = '  Star Bonus:   ', style = 'muted' },
+      { text = string.format('+%d (improved rating!)', result.improvement_xp), style = 'stone_star_filled' },
+    })
+  end
 
   -- Keystrokes
   local ks_style = 'muted'

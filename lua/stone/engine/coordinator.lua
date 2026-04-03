@@ -120,12 +120,8 @@ function M.init(events, state)
     local lesson = data.lesson
     local progress = state:get('progress') or {}
 
-    -- Calculate XP per exercise, sum them
-    local total_xp = 0
-    local exercise_count = #lesson.exercises
-    local xp_per_exercise = lesson.xp_base / math.max(exercise_count, 1)
-
-    total_xp = scorer.calculate(
+    -- Calculate raw XP from performance
+    local raw_xp = scorer.calculate(
       lesson.xp_base,
       data.keystrokes,
       M._get_lesson_par(lesson),
@@ -134,39 +130,64 @@ function M.init(events, state)
       M._get_lesson_time_par(lesson)
     )
 
-    -- Calculate stars
-    local earned_stars = stars_mod.calculate(total_xp, lesson.xp_base)
+    -- Calculate stars from raw XP (before replay/drill reduction)
+    local earned_stars = stars_mod.calculate(raw_xp, lesson.xp_base)
 
-    -- Update lesson progress (keep best)
+    -- Apply XP modifiers for drills and replays
+    local total_xp = raw_xp
+    local is_replay = false
+    local is_drill = lesson.is_drill or false
+
     if not progress.lessons then
       progress.lessons = {}
     end
     local prev = progress.lessons[lesson.id]
-    if not prev then
-      progress.lessons[lesson.id] = {
-        stars = earned_stars,
-        best_xp = total_xp,
-        best_keystrokes = data.keystrokes,
-        best_time_seconds = data.elapsed,
-        attempts = 1,
-        hints_used = data.hints_used,
-        first_completed_at = date.now(),
-        last_completed_at = date.now(),
-      }
-    else
-      prev.attempts = (prev.attempts or 0) + 1
-      prev.last_completed_at = date.now()
-      if total_xp > (prev.best_xp or 0) then
-        prev.best_xp = total_xp
-      end
-      if earned_stars > (prev.stars or 0) then
-        prev.stars = earned_stars
-      end
-      if data.keystrokes < (prev.best_keystrokes or math.huge) then
-        prev.best_keystrokes = data.keystrokes
-      end
-      if data.elapsed < (prev.best_time_seconds or math.huge) then
-        prev.best_time_seconds = data.elapsed
+
+    if is_drill then
+      -- Drills award 50% XP (already factored into xp_base via drill_generator,
+      -- but we apply the review multiplier here for consistency with design doc)
+      -- drill xp_base is already 50% of source belt — no further reduction needed
+    elseif prev then
+      -- Replay: award 50% of calculated XP
+      is_replay = true
+      total_xp = math.floor(raw_xp * 0.5)
+    end
+
+    -- Star improvement bonus for replays: (new_stars - old_stars) * base_xp * 0.25
+    local improvement_xp = 0
+    if is_replay and prev and earned_stars > (prev.stars or 0) then
+      improvement_xp = math.floor((earned_stars - prev.stars) * lesson.xp_base * 0.25)
+      total_xp = total_xp + improvement_xp
+    end
+
+    -- Update lesson progress (keep best) — skip for drills (synthetic IDs)
+    if not is_drill then
+      if not prev then
+        progress.lessons[lesson.id] = {
+          stars = earned_stars,
+          best_xp = raw_xp,
+          best_keystrokes = data.keystrokes,
+          best_time_seconds = data.elapsed,
+          attempts = 1,
+          hints_used = data.hints_used,
+          first_completed_at = date.now(),
+          last_completed_at = date.now(),
+        }
+      else
+        prev.attempts = (prev.attempts or 0) + 1
+        prev.last_completed_at = date.now()
+        if raw_xp > (prev.best_xp or 0) then
+          prev.best_xp = raw_xp
+        end
+        if earned_stars > (prev.stars or 0) then
+          prev.stars = earned_stars
+        end
+        if data.keystrokes < (prev.best_keystrokes or math.huge) then
+          prev.best_keystrokes = data.keystrokes
+        end
+        if data.elapsed < (prev.best_time_seconds or math.huge) then
+          prev.best_time_seconds = data.elapsed
+        end
       end
     end
 
@@ -235,7 +256,8 @@ function M.init(events, state)
       amount = total_xp,
       total = progress.profile.total_xp,
       stars = earned_stars,
-      source = 'lesson',
+      source = is_drill and 'drill' or (is_replay and 'replay' or 'lesson'),
+      improvement_xp = improvement_xp,
     })
 
     if new_level > old_level then
@@ -274,6 +296,9 @@ function M.init(events, state)
       level = new_level,
       rank = new_rank,
       total_xp = progress.profile.total_xp,
+      is_replay = is_replay,
+      is_drill = is_drill,
+      improvement_xp = improvement_xp,
     })
   end))
 end
