@@ -32,6 +32,11 @@ function M.init(events, state)
     end
   end))
 
+  -- Wire: dashboard:browse → open curriculum browser
+  table.insert(unsubs, events:on('dashboard:browse', function()
+    require('stone.ui.curriculum_browser').open(events, state)
+  end))
+
   -- Wire: lesson:complete → score → level → streak → persist
   table.insert(unsubs, events:on('lesson:complete', function(data)
     if data.skipped then

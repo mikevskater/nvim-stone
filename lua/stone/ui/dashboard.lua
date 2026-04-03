@@ -151,7 +151,7 @@ function M.open(events, state)
 
   local actions = {
     { key = 'C', label = continue_label, event = 'dashboard:continue', ready = true },
-    { key = 'B', label = '  [B]  Browse Curriculum', event = 'dashboard:browse' },
+    { key = 'B', label = '  [B]  Browse Curriculum', event = 'dashboard:browse', ready = true },
     { key = 'P', label = '  [P]  Practice Arena', event = 'dashboard:practice' },
     { key = 'D', label = '  [D]  Daily Challenge', event = 'dashboard:daily' },
     { key = 'R', label = '  [R]  Recall Drill', event = 'dashboard:recall' },
