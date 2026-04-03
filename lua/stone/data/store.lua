@@ -33,6 +33,7 @@ local function empty_state()
     lessons = {},
     concepts = {},
     badges = {},
+    spaced_rep = {},
   }
 end
 

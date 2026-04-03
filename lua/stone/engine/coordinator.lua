@@ -1,6 +1,6 @@
 -- stone/engine/coordinator.lua
 -- Single-purpose: event hub wiring — subscribes to events, calls domain logic, persists results.
--- Dependencies: lib/events, core/scorer, core/stars, core/leveler, core/streaks, data/store
+-- Dependencies: lib/events, core/scorer, core/stars, core/leveler, core/streaks, core/scheduler, data/store
 
 local M = {}
 
@@ -18,6 +18,7 @@ function M.init(events, state)
   local leveler = require('stone.core.leveler')
   local streaks = require('stone.core.streaks')
   local badges = require('stone.core.badges')
+  local scheduler = require('stone.core.scheduler')
   local store = require('stone.data.store')
   local date = require('stone.lib.date')
 
@@ -41,6 +42,11 @@ function M.init(events, state)
   -- Wire: dashboard:achievements → open badge gallery
   table.insert(unsubs, events:on('dashboard:achievements', function()
     require('stone.ui.badge_gallery').open(events, state)
+  end))
+
+  -- Wire: dashboard:recall → start recall drill session
+  table.insert(unsubs, events:on('dashboard:recall', function()
+    require('stone').review()
   end))
 
   -- Wire: lesson:start → initialize session tracking on first lesson
@@ -198,6 +204,22 @@ function M.init(events, state)
       table.insert(new_badge_info, { name = badge.name, description = badge.description })
     end
     state:set('current.new_badges', #new_badge_info > 0 and new_badge_info or nil)
+
+    -- Spaced repetition: register or update concepts
+    if not progress.spaced_rep then
+      progress.spaced_rep = {}
+    end
+    if lesson.is_drill and lesson.source_concept then
+      -- Drill completion: update the reviewed concept's interval/ease
+      local concept_state = progress.spaced_rep[lesson.source_concept]
+      if concept_state then
+        progress.spaced_rep[lesson.source_concept] =
+          scheduler.update_after_review(concept_state, earned_stars)
+      end
+    elseif lesson.concepts and #lesson.concepts > 0 then
+      -- Regular lesson: register its concepts into tracking
+      scheduler.register_lesson_concepts(progress.spaced_rep, lesson, earned_stars)
+    end
 
     -- Persist
     state:set('progress', progress)

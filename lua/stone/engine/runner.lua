@@ -247,7 +247,7 @@ function M._clear_continue_keymap()
   continue_buf = nil
 end
 
----After lesson complete, try to advance to next lesson or close.
+---After lesson complete, try to advance to next lesson or drill.
 ---@param events EventBus
 ---@param state State
 function M._advance_to_next_lesson(events, state)
@@ -256,6 +256,31 @@ function M._advance_to_next_lesson(events, state)
     return
   end
 
+  -- Check if we're in a drill session with queued drills
+  if state:get('review.active') then
+    local drill_queue = state:get('review.drill_queue') or {}
+    local drill_index = (state:get('review.drill_index') or 1) + 1
+
+    if drill_index <= #drill_queue then
+      state:set('review.drill_index', drill_index)
+      local next_drill = drill_queue[drill_index]
+      require('stone.engine.input').reset(state)
+      local timer = require('stone.engine.timer')
+      timer.start()
+      timer.start_live(events)
+      M.start(next_drill, events, state)
+      return
+    else
+      -- All drills done
+      state:set('review.active', false)
+      state:set('review.drill_queue', nil)
+      state:set('review.drill_index', nil)
+      vim.notify('Stone: recall drill session complete!', vim.log.levels.INFO)
+      return
+    end
+  end
+
+  -- Regular lesson flow: advance to next in curriculum
   local registry = require('stone.data.registry')
   local next_lesson = registry.get_next(lesson.id)
 

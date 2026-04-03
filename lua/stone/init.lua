@@ -201,6 +201,66 @@ function M.quit()
   end
 end
 
+---Start a recall drill session from overdue spaced repetition concepts.
+function M.review()
+  M._ensure_setup()
+
+  local progress = state:get('progress') or {}
+  local spaced_rep = progress.spaced_rep or {}
+
+  local scheduler = require('stone.core.scheduler')
+  local due_count = scheduler.get_due_count(spaced_rep)
+
+  if due_count == 0 then
+    vim.notify('Stone: no concepts due for review — keep learning!', vim.log.levels.INFO)
+    return
+  end
+
+  -- Get top 3 overdue concepts and generate drills
+  local drill_queue = scheduler.get_drill_queue(spaced_rep, 3)
+  local registry = require('stone.data.registry')
+  local drill_gen = require('stone.core.drill_generator')
+
+  local drills = drill_gen.generate_drills(drill_queue, function(lesson_id)
+    return registry.get(lesson_id)
+  end)
+
+  if #drills == 0 then
+    vim.notify('Stone: could not generate drills — source lessons not found', vim.log.levels.WARN)
+    return
+  end
+
+  -- Start the first drill (runner will handle it like a regular lesson)
+  local drill = drills[1]
+
+  -- Store remaining drills for chaining
+  state:set('review.drill_queue', drills)
+  state:set('review.drill_index', 1)
+  state:set('review.active', true)
+
+  -- Open session layout if not already active
+  local session = require('stone.engine.session')
+  if not session.is_active() then
+    local config = require('stone.config').get()
+    session.open(events, state, config)
+  end
+
+  -- Start keystroke capture and timer
+  require('stone.engine.input').start(events, state)
+  local timer = require('stone.engine.timer')
+  timer.start()
+  timer.start_live(events)
+
+  -- Start the drill
+  require('stone.engine.runner').start(drill, events, state)
+
+  vim.notify(
+    string.format('Stone: %d concept%s due for review — starting drill 1/%d',
+      due_count, due_count == 1 and '' or 's', #drills),
+    vim.log.levels.INFO
+  )
+end
+
 ---Show quick progress summary.
 function M.progress()
   M._ensure_setup()

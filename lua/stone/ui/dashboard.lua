@@ -149,12 +149,21 @@ function M.open(events, state)
     end
   end
 
+  -- Build recall drill label with overdue count
+  local scheduler = require('stone.core.scheduler')
+  local spaced_rep = progress.spaced_rep or {}
+  local due_count = scheduler.get_due_count(spaced_rep)
+  local recall_label = '  [R]  Recall Drill'
+  if due_count > 0 then
+    recall_label = string.format('  [R]  Recall Drill  (%d due)', due_count)
+  end
+
   local actions = {
     { key = 'C', label = continue_label, event = 'dashboard:continue', ready = true },
     { key = 'B', label = '  [B]  Browse Curriculum', event = 'dashboard:browse', ready = true },
     { key = 'P', label = '  [P]  Practice Arena', event = 'dashboard:practice' },
     { key = 'D', label = '  [D]  Daily Challenge', event = 'dashboard:daily' },
-    { key = 'R', label = '  [R]  Recall Drill', event = 'dashboard:recall' },
+    { key = 'R', label = recall_label, event = 'dashboard:recall', ready = true },
     { key = 'A', label = '  [A]  Achievements', event = 'dashboard:achievements', ready = true },
     { key = 'S', label = '  [S]  Stats & History', event = 'dashboard:stats' },
   }
