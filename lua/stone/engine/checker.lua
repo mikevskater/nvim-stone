@@ -65,11 +65,30 @@ function M._run_checks(events, state)
   -- Build validation context
   local context = {
     buffer_lines = vim.api.nvim_buf_get_lines(workspace_buf, 0, -1, false),
+    keystroke_log = state:get('current.keystroke_log') or {},
   }
 
   local workspace_win = state:get('session.workspace_win')
   if workspace_win and vim.api.nvim_win_is_valid(workspace_win) then
     context.cursor_pos = vim.api.nvim_win_get_cursor(workspace_win)
+  end
+
+  -- Read registers for register_content validator
+  local needs_registers = false
+  for _, check in ipairs(exercise.validation) do
+    if check.type == 'register_content' then
+      needs_registers = true
+      break
+    end
+  end
+  if needs_registers then
+    context.registers = {}
+    for _, check in ipairs(exercise.validation) do
+      if check.type == 'register_content' and check.expected and check.expected.register then
+        local reg = check.expected.register
+        context.registers[reg] = vim.fn.getreg(reg)
+      end
+    end
   end
 
   -- Run all validation checks

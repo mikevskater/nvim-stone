@@ -110,6 +110,130 @@ function M.regex_match(buffer_lines, expected)
   }
 end
 
+---Check if the keystroke log contains an expected sequence of keys.
+---@param keystroke_log string[] recorded keystrokes
+---@param expected table { sequence: string[], ordered: boolean? }
+---@return ValidationResult
+function M.keystroke_sequence(keystroke_log, expected)
+  local sequence = expected.sequence
+  if not sequence or #sequence == 0 then
+    return { passed = false, message = 'keystroke_sequence: no sequence provided' }
+  end
+
+  if expected.ordered == false then
+    -- Unordered: just check that every key in the sequence appears somewhere in the log
+    for _, key in ipairs(sequence) do
+      local found = false
+      for _, logged in ipairs(keystroke_log) do
+        if logged == key then
+          found = true
+          break
+        end
+      end
+      if not found then
+        return {
+          passed = false,
+          message = string.format('Key "%s" not found in keystroke log', key),
+        }
+      end
+    end
+    return { passed = true }
+  end
+
+  -- Ordered: find the sequence as a subsequence of the log
+  local seq_idx = 1
+  for _, logged in ipairs(keystroke_log) do
+    if logged == sequence[seq_idx] then
+      seq_idx = seq_idx + 1
+      if seq_idx > #sequence then
+        return { passed = true }
+      end
+    end
+  end
+
+  return {
+    passed = false,
+    message = string.format(
+      'Expected keystroke sequence not found (matched %d of %d)',
+      seq_idx - 1, #sequence
+    ),
+  }
+end
+
+---Check if a Vim register contains expected content.
+---@param registers table<string, string> map of register name to content
+---@param expected table { register: string, content: string?, pattern: string? }
+---@return ValidationResult
+function M.register_content(registers, expected)
+  local reg = expected.register
+  if not reg then
+    return { passed = false, message = 'register_content: no register specified' }
+  end
+
+  local content = registers[reg]
+  if content == nil then
+    return {
+      passed = false,
+      message = string.format('Register "%s" is empty or unavailable', reg),
+    }
+  end
+
+  -- Check exact content match
+  if expected.content ~= nil then
+    if content == expected.content then
+      return { passed = true }
+    end
+    return {
+      passed = false,
+      message = string.format('Register "%s": expected "%s", got "%s"', reg, expected.content, content),
+    }
+  end
+
+  -- Check pattern match
+  if expected.pattern then
+    if content:match(expected.pattern) then
+      return { passed = true }
+    end
+    return {
+      passed = false,
+      message = string.format('Register "%s" does not match pattern "%s"', reg, expected.pattern),
+    }
+  end
+
+  -- If neither content nor pattern, just check register is non-empty
+  if content ~= '' then
+    return { passed = true }
+  end
+  return {
+    passed = false,
+    message = string.format('Register "%s" is empty', reg),
+  }
+end
+
+---Inverse validator: fails if the inner check passes.
+---Used for "don't do X" constraints (e.g., don't use arrow keys, buffer must NOT contain a pattern).
+---@param context table full validation context
+---@param expected table { type: ValidatorType, expected: any, message: string? }
+---@return ValidationResult
+function M.negative_check(context, expected)
+  local inner_type = expected.type
+  local inner_expected = expected.expected
+  if not inner_type then
+    return { passed = false, message = 'negative_check: no inner type specified' }
+  end
+
+  local inner_result = M.validate(inner_type, context, inner_expected)
+
+  if inner_result.passed then
+    return {
+      passed = false,
+      message = expected.message or 'Negative check failed: forbidden condition was met',
+    }
+  end
+
+  return { passed = true }
+end
+
 ---Run a custom validation function.
 ---@param context table full validation context
 ---@param expected table { fn: function }
@@ -150,6 +274,12 @@ function M.validate(check_type, context, expected)
     return M.regex_match(context.buffer_lines or {}, expected)
   elseif check_type == 'custom_fn' then
     return M.custom_fn(context, expected)
+  elseif check_type == 'keystroke_sequence' then
+    return M.keystroke_sequence(context.keystroke_log or {}, expected)
+  elseif check_type == 'register_content' then
+    return M.register_content(context.registers or {}, expected)
+  elseif check_type == 'negative_check' then
+    return M.negative_check(context, expected)
   else
     return { passed = false, message = 'Unknown validator: ' .. tostring(check_type) }
   end
