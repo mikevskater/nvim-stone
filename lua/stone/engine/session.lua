@@ -26,7 +26,7 @@ local session_tab = nil
 local active = false
 
 ---Open a new lesson session with native split layout.
----Workspace on the left (primary), lesson pane on the right (reference).
+---Lesson pane position is controlled by config.ui.lesson_position ('left' or 'right').
 ---@param events EventBus
 ---@param state State
 ---@param config StoneConfig
@@ -35,35 +35,42 @@ function M.open(events, state, config)
     return
   end
 
+  local lesson_position = (config.ui and config.ui.lesson_position) or 'left'
+  local lesson_width_pct = (config.ui and config.ui.lesson_width) or 0.35
+  local lesson_width = math.floor(vim.o.columns * lesson_width_pct)
+
   -- Open a new tab so the session is isolated from the user's workspace
   vim.cmd('tabnew')
   session_tab = vim.api.nvim_get_current_tabpage()
 
-  -- The new tab gives us one window — this becomes the workspace (left)
-  workspace_win = vim.api.nvim_get_current_win()
-  workspace_buf = vim.api.nvim_get_current_buf()
+  -- The new tab gives us one window — this becomes the initial pane
+  local initial_win = vim.api.nvim_get_current_win()
+  local initial_buf = vim.api.nvim_get_current_buf()
+
+  -- Use a unique name to avoid E95 on re-open
+  local session_id = vim.loop.hrtime()
+
+  -- Create lesson pane via vertical split
+  local split_cmd = lesson_position == 'left'
+    and ('topleft vertical ' .. lesson_width .. 'split')
+    or ('botright vertical ' .. lesson_width .. 'split')
+  vim.cmd(split_cmd)
+
+  -- After split: current window is the new lesson pane
+  lesson_win = vim.api.nvim_get_current_win()
+  lesson_buf = vim.api.nvim_create_buf(false, true) -- nofile scratch buffer
+  vim.api.nvim_win_set_buf(lesson_win, lesson_buf)
+
+  -- The initial window becomes the workspace
+  workspace_win = initial_win
+  workspace_buf = initial_buf
 
   -- Set up the workspace buffer as a scratch editing buffer
   vim.api.nvim_buf_set_option(workspace_buf, 'buftype', '')
   vim.api.nvim_buf_set_option(workspace_buf, 'bufhidden', 'wipe')
   vim.api.nvim_buf_set_option(workspace_buf, 'buflisted', false)
   vim.api.nvim_buf_set_option(workspace_buf, 'swapfile', false)
-  -- Use a unique name to avoid E95 on re-open
-  local session_id = vim.loop.hrtime()
   pcall(vim.api.nvim_buf_set_name, workspace_buf, 'stone://workspace/' .. session_id)
-
-  -- Workspace window options
-  vim.api.nvim_set_option_value('number', true, { win = workspace_win })
-  vim.api.nvim_set_option_value('relativenumber', vim.o.relativenumber, { win = workspace_win })
-  vim.api.nvim_set_option_value('wrap', false, { win = workspace_win })
-  vim.api.nvim_set_option_value('signcolumn', 'no', { win = workspace_win })
-
-  -- Create lesson pane on the right via vertical split
-  local lesson_width = math.floor(vim.o.columns * 0.35)
-  vim.cmd('botright vertical ' .. lesson_width .. 'split')
-  lesson_win = vim.api.nvim_get_current_win()
-  lesson_buf = vim.api.nvim_create_buf(false, true) -- nofile scratch buffer
-  vim.api.nvim_win_set_buf(lesson_win, lesson_buf)
 
   -- Configure lesson pane as readonly reference
   vim.api.nvim_buf_set_option(lesson_buf, 'buftype', 'nofile')
@@ -82,7 +89,7 @@ function M.open(events, state, config)
   vim.api.nvim_set_option_value('winfixwidth', true, { win = lesson_win })
   vim.api.nvim_set_option_value('cursorline', false, { win = lesson_win })
 
-  -- Focus the workspace (left pane)
+  -- Focus the workspace pane
   vim.api.nvim_set_current_win(workspace_win)
 
   -- Disable mouse in workspace — forces keyboard-only interaction

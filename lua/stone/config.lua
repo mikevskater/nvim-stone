@@ -11,7 +11,8 @@
 ---@field keymaps StoneKeymapConfig
 
 ---@class StoneUiConfig
----@field position 'left'|'right'
+---@field lesson_position 'left'|'right'
+---@field lesson_width number
 ---@field width number
 ---@field height number
 ---@field border string
@@ -38,7 +39,8 @@ local M = {}
 ---@type StoneConfig
 M.defaults = {
   ui = {
-    position = 'left',
+    lesson_position = 'left',
+    lesson_width = 0.35,
     width = 0.9,
     height = 0.85,
     border = 'rounded',
