@@ -22,6 +22,12 @@ local workspace_win = nil
 ---@type integer? tabpage created for the session
 local session_tab = nil
 
+---@type integer[] secondary workspace buffers created for multi-buffer exercises
+local secondary_bufs = {}
+
+---@type integer[] secondary workspace windows (splits) for multi-buffer exercises
+local secondary_wins = {}
+
 ---@type boolean
 local active = false
 
@@ -156,6 +162,107 @@ function M._register_autocmds(events, state)
   })
 end
 
+---Create secondary buffers for a multi-buffer exercise.
+---Each entry in `buffers` is { name: string, content: string|string[], filetype?: string }.
+---If `layout` is specified, opens splits; otherwise buffers are loaded but hidden.
+---@param events EventBus
+---@param state State
+---@param buffers table[] list of secondary buffer definitions
+---@param layout? string 'vsplit'|'hsplit'|nil (nil = hidden buffers only)
+function M.create_secondary_buffers(events, state, buffers, layout)
+  if not active or not workspace_win or not vim.api.nvim_win_is_valid(workspace_win) then
+    return
+  end
+
+  local session_id = vim.loop.hrtime()
+
+  for i, buf_def in ipairs(buffers) do
+    local buf = vim.api.nvim_create_buf(true, true) -- listed, scratch
+    local name = buf_def.name or string.format('secondary_%d', i)
+    pcall(vim.api.nvim_buf_set_name, buf, 'stone://workspace/' .. session_id .. '/' .. name)
+
+    -- Set content
+    local lines = buf_def.content or { '' }
+    if type(lines) == 'string' then
+      lines = vim.split(lines, '\n', { plain = true })
+    end
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+
+    -- Buffer options
+    vim.api.nvim_buf_set_option(buf, 'buftype', '')
+    vim.api.nvim_buf_set_option(buf, 'bufhidden', 'wipe')
+    vim.api.nvim_buf_set_option(buf, 'swapfile', false)
+    if buf_def.filetype then
+      vim.api.nvim_buf_set_option(buf, 'filetype', buf_def.filetype)
+    end
+
+    table.insert(secondary_bufs, buf)
+
+    -- Optionally open in a split
+    if layout then
+      -- Focus the workspace window before splitting
+      vim.api.nvim_set_current_win(workspace_win)
+      local split_cmd = layout == 'hsplit' and 'split' or 'vsplit'
+      vim.cmd(split_cmd)
+      local win = vim.api.nvim_get_current_win()
+      vim.api.nvim_win_set_buf(win, buf)
+      table.insert(secondary_wins, win)
+    end
+
+    -- Register autocmds on this buffer for validation
+    if augroup then
+      vim.api.nvim_create_autocmd({ 'TextChanged', 'InsertLeave' }, {
+        group = augroup,
+        buffer = buf,
+        callback = function()
+          events:emit('workspace:changed')
+        end,
+      })
+      vim.api.nvim_create_autocmd('CursorMoved', {
+        group = augroup,
+        buffer = buf,
+        callback = function()
+          events:emit('workspace:cursor_moved')
+        end,
+      })
+    end
+  end
+
+  -- Return focus to main workspace
+  if workspace_win and vim.api.nvim_win_is_valid(workspace_win) then
+    vim.api.nvim_set_current_win(workspace_win)
+  end
+
+  -- Store references in state
+  state:set('session.secondary_bufs', secondary_bufs)
+  state:set('session.secondary_wins', secondary_wins)
+end
+
+---Clean up secondary buffers and windows from a multi-buffer exercise.
+---@param state State
+function M.cleanup_secondary_buffers(state)
+  -- Close secondary windows first
+  for _, win in ipairs(secondary_wins) do
+    if vim.api.nvim_win_is_valid(win) then
+      pcall(vim.api.nvim_win_close, win, true)
+    end
+  end
+  secondary_wins = {}
+
+  -- Delete secondary buffers
+  for _, buf in ipairs(secondary_bufs) do
+    if vim.api.nvim_buf_is_valid(buf) then
+      pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    end
+  end
+  secondary_bufs = {}
+
+  if state then
+    state:set('session.secondary_bufs', {})
+    state:set('session.secondary_wins', {})
+  end
+end
+
 ---Close the session and clean up.
 function M.close()
   if not active then
@@ -196,6 +303,20 @@ function M._cleanup(events)
     pcall(vim.api.nvim_del_augroup_by_id, augroup)
     augroup = nil
   end
+
+  -- Clean up secondary buffers/windows
+  for _, win in ipairs(secondary_wins) do
+    if vim.api.nvim_win_is_valid(win) then
+      pcall(vim.api.nvim_win_close, win, true)
+    end
+  end
+  for _, buf in ipairs(secondary_bufs) do
+    if vim.api.nvim_buf_is_valid(buf) then
+      pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    end
+  end
+  secondary_bufs = {}
+  secondary_wins = {}
 
   lesson_buf = nil
   lesson_win = nil

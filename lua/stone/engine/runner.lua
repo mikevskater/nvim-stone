@@ -139,10 +139,19 @@ function M._load_exercise(events, state)
   -- Remove any pending continue keymap
   M._clear_continue_keymap()
 
+  -- Clean up secondary buffers from previous exercise
+  local session = require('stone.engine.session')
+  session.cleanup_secondary_buffers(state)
+
   -- Set up workspace with exercise content
   local workspace = require('stone.ui.workspace')
   workspace.setup_exercise(state, exercise)
   workspace.clear_status(state)
+
+  -- Create secondary buffers if exercise defines them
+  if exercise.secondary_buffers and #exercise.secondary_buffers > 0 then
+    session.create_secondary_buffers(events, state, exercise.secondary_buffers, exercise.layout)
+  end
 
   -- Load key restrictions for this exercise (if any)
   local workspace_buf = state:get('session.workspace_buf')
@@ -338,10 +347,14 @@ function M.skip(events, state)
 end
 
 ---Clean up runner state.
-function M.cleanup()
+---@param state? State
+function M.cleanup(state)
   completing = false
   M._clear_continue_keymap()
   require('stone.engine.restriction').cleanup()
+  if state then
+    require('stone.engine.session').cleanup_secondary_buffers(state)
+  end
   if unsub_complete then
     unsub_complete()
     unsub_complete = nil
