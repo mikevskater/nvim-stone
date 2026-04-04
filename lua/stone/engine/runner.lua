@@ -37,6 +37,8 @@ function M.start(lesson, events, state)
   if lesson.intro and lesson.intro.text then
     M._show_intro(events, state, lesson)
   else
+    -- No intro — start tracking and load first exercise immediately
+    M._start_tracking(events, state)
     M._load_exercise(events, state)
   end
 
@@ -49,22 +51,19 @@ end
 ---@param lesson table
 function M._show_intro(events, state, lesson)
   -- Render intro in lesson pane
-  local panel_state = state:get('session.panel_state')
-  if panel_state then
-    require('stone.ui.lesson_pane').render_intro(panel_state, state, lesson)
-  end
+  require('stone.ui.lesson_pane').render_intro(state, lesson)
 
   -- Set workspace to a clean state with intro message
   local workspace_buf = state:get('session.workspace_buf')
   if workspace_buf and vim.api.nvim_buf_is_valid(workspace_buf) then
-    vim.api.nvim_buf_set_option(workspace_buf, 'modifiable', true)
     vim.api.nvim_buf_set_lines(workspace_buf, 0, -1, false, {
       '',
-      '  Read the introduction on the left pane.',
+      '  Read the introduction on the right pane.',
       '',
       '  Press <Enter> when ready to begin.',
       '',
     })
+    vim.api.nvim_buf_set_option(workspace_buf, 'filetype', 'markdown')
     vim.api.nvim_buf_set_option(workspace_buf, 'modifiable', false)
   end
 
@@ -101,8 +100,18 @@ function M._set_intro_continue_keymap(events, state)
     if workspace_buf and vim.api.nvim_buf_is_valid(workspace_buf) then
       vim.api.nvim_buf_set_option(workspace_buf, 'modifiable', true)
     end
+    -- Start input capture and timer now that exercises are beginning
+    M._start_tracking(events, state)
     M._load_exercise(events, state)
   end, { buffer = workspace_buf, nowait = true, desc = 'Stone: begin exercises' })
+end
+
+---Start input capture for exercise tracking.
+---Timer starts automatically on the first keystroke (see input.lua).
+---@param events EventBus
+---@param state State
+function M._start_tracking(events, state)
+  require('stone.engine.input').start(events, state)
 end
 
 ---Load the current exercise into the workspace.
@@ -123,6 +132,10 @@ function M._load_exercise(events, state)
   -- Reset completion guard for new exercise
   completing = false
 
+  -- Reset per-exercise stats (keystrokes, command log)
+  -- Timer will start on the first keystroke (see input.lua)
+  require('stone.engine.input').reset(state)
+
   -- Remove any pending continue keymap
   M._clear_continue_keymap()
 
@@ -138,16 +151,12 @@ function M._load_exercise(events, state)
   end
 
   -- Render lesson pane
-  local panel_state = state:get('session.panel_state')
-  if panel_state then
-    require('stone.ui.lesson_pane').render(
-      panel_state,
-      state,
-      lesson,
-      exercise_index,
-      state:get('current.hints_revealed') or 0
-    )
-  end
+  require('stone.ui.lesson_pane').render(
+    state,
+    lesson,
+    exercise_index,
+    state:get('current.hints_revealed') or 0
+  )
 end
 
 ---Handle exercise completion — show results and wait for Enter.
@@ -168,15 +177,18 @@ function M._on_exercise_complete(events, state, data)
   local exercise_index = state:get('current.exercise_index')
   local is_last = exercise_index >= #lesson.exercises
 
+  -- Stop timer and accumulate elapsed time across exercises
+  local timer = require('stone.engine.timer')
+  local exercise_elapsed = timer.stop()
+  local cumulative = (state:get('current.elapsed_seconds') or 0) + exercise_elapsed
+  state:set('current.elapsed_seconds', cumulative)
+
   -- Show success in workspace
   require('stone.ui.workspace').show_success(state)
 
   -- For the last exercise, calculate scoring before rendering
   if is_last then
-    -- Stop timer and capture final stats
-    local timer = require('stone.engine.timer')
-    local elapsed = timer.stop()
-    state:set('current.elapsed_seconds', elapsed)
+    local elapsed = cumulative
 
     -- Emit lesson:complete — coordinator will calculate score and set state.current.result
     events:emit('lesson:complete', {
@@ -189,12 +201,9 @@ function M._on_exercise_complete(events, state, data)
   end
 
   -- Render completion view in lesson pane (stars + all hints)
-  local panel_state = state:get('session.panel_state')
-  if panel_state then
-    require('stone.ui.lesson_pane').render_complete(
-      panel_state, state, lesson, exercise_index, is_last
-    )
-  end
+  require('stone.ui.lesson_pane').render_complete(
+    state, lesson, exercise_index, is_last
+  )
 
   if is_last then
     -- Show results popup with action choices
@@ -264,10 +273,6 @@ function M._advance_to_next_lesson(events, state)
     if drill_index <= #drill_queue then
       state:set('review.drill_index', drill_index)
       local next_drill = drill_queue[drill_index]
-      require('stone.engine.input').reset(state)
-      local timer = require('stone.engine.timer')
-      timer.start()
-      timer.start_live(events)
       M.start(next_drill, events, state)
       return
     else
@@ -285,11 +290,6 @@ function M._advance_to_next_lesson(events, state)
   local next_lesson = registry.get_next(lesson.id)
 
   if next_lesson then
-    -- Reset input/timer for next lesson (with live updates)
-    require('stone.engine.input').reset(state)
-    local timer = require('stone.engine.timer')
-    timer.start()
-    timer.start_live(events)
     M.start(next_lesson, events, state)
   else
     vim.notify('Stone: all available lessons completed!', vim.log.levels.INFO)

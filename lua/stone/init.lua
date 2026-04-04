@@ -110,13 +110,7 @@ function M.start(lesson_id)
     session.open(events, state, config)
   end
 
-  -- Start keystroke capture and timer (with live updates)
-  require('stone.engine.input').start(events, state)
-  local timer = require('stone.engine.timer')
-  timer.start()
-  timer.start_live(events)
-
-  -- Start the lesson runner
+  -- Start the lesson runner (it will start input/timer when exercises begin)
   require('stone.engine.runner').start(lesson, events, state)
 end
 
@@ -132,12 +126,11 @@ function M.hint()
   state:set('current.hints_revealed', hints_revealed)
 
   -- Re-render lesson pane with updated hints
-  local panel_state_val = state:get('session.panel_state')
   local lesson = state:get('current.lesson')
   local exercise_index = state:get('current.exercise_index')
-  if panel_state_val and lesson and exercise_index then
+  if lesson and exercise_index then
     require('stone.ui.lesson_pane').render(
-      panel_state_val, state, lesson, exercise_index, hints_revealed
+      state, lesson, exercise_index, hints_revealed
     )
   end
 
@@ -175,7 +168,6 @@ function M.quit()
     require('stone.engine.checker').cleanup()
     require('stone.engine.session').close()
     state:set('session.active', false)
-    state:set('session.panel_state', nil)
     state:set('session.tracking_started', nil)
     state:set('current.lesson', nil)
   end
@@ -188,7 +180,6 @@ function M.quit()
     require('stone.engine.checker').cleanup()
     require('stone.engine.session').close()
     state:set('session.active', false)
-    state:set('session.panel_state', nil)
 
     vim.schedule(function()
       require('stone.ui.session_summary').show(state, function()
@@ -245,13 +236,7 @@ function M.review()
     session.open(events, state, config)
   end
 
-  -- Start keystroke capture and timer
-  require('stone.engine.input').start(events, state)
-  local timer = require('stone.engine.timer')
-  timer.start()
-  timer.start_live(events)
-
-  -- Start the drill
+  -- Start the drill (runner handles input/timer start)
   require('stone.engine.runner').start(drill, events, state)
 
   vim.notify(
@@ -308,13 +293,7 @@ function M.daily()
     session.open(events, state, config)
   end
 
-  -- Start keystroke capture and timer
-  require('stone.engine.input').start(events, state)
-  local timer = require('stone.engine.timer')
-  timer.start()
-  timer.start_live(events)
-
-  -- Start the challenge
+  -- Start the challenge (runner handles input/timer start)
   require('stone.engine.runner').start(challenge, events, state)
 
   vim.notify(

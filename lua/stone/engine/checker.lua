@@ -66,6 +66,7 @@ function M._run_checks(events, state)
   local context = {
     buffer_lines = vim.api.nvim_buf_get_lines(workspace_buf, 0, -1, false),
     keystroke_log = state:get('current.keystroke_log') or {},
+    command_log = state:get('current.command_log') or {},
   }
 
   local workspace_win = state:get('session.workspace_win')
@@ -73,14 +74,20 @@ function M._run_checks(events, state)
     context.cursor_pos = vim.api.nvim_win_get_cursor(workspace_win)
   end
 
-  -- Read registers for register_content validator
+  -- Collect extended context for multi-buffer/window validators
+  local needs_extended = false
   local needs_registers = false
   for _, check in ipairs(exercise.validation) do
-    if check.type == 'register_content' then
+    local t = check.type
+    if t == 'register_content' then
       needs_registers = true
-      break
+    elseif t == 'window_count' or t == 'buffer_count' or t == 'buffer_exists'
+        or t == 'buffer_focused' or t == 'tab_count' or t == 'quickfix_content'
+        or t == 'multi_buffer_match' or t == 'command_executed' then
+      needs_extended = true
     end
   end
+
   if needs_registers then
     context.registers = {}
     for _, check in ipairs(exercise.validation) do
@@ -89,6 +96,41 @@ function M._run_checks(events, state)
         context.registers[reg] = vim.fn.getreg(reg)
       end
     end
+  end
+
+  if needs_extended then
+    -- Window info for the current tabpage
+    local session_tab = state:get('session.tab')
+    local tab_wins = {}
+    if session_tab and vim.api.nvim_tabpage_is_valid(session_tab) then
+      tab_wins = vim.api.nvim_tabpage_list_wins(session_tab)
+    end
+    context.windows = vim.fn.getwininfo()
+    context.window_count = #tab_wins
+    context.tab_count = #vim.api.nvim_list_tabpages()
+
+    -- Listed buffers
+    context.buffers = {}
+    for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_is_loaded(bufnr) and vim.bo[bufnr].buflisted then
+        table.insert(context.buffers, {
+          bufnr = bufnr,
+          name = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(bufnr), ':t'),
+          full_name = vim.api.nvim_buf_get_name(bufnr),
+          filetype = vim.bo[bufnr].filetype,
+          lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false),
+        })
+      end
+    end
+
+    -- Current buffer name (for buffer_focused)
+    context.current_buf_name = vim.fn.fnamemodify(
+      vim.api.nvim_buf_get_name(vim.api.nvim_get_current_buf()), ':t'
+    )
+
+    -- Quickfix and location list
+    context.quickfix = vim.fn.getqflist()
+    context.loclist = vim.fn.getloclist(0)
   end
 
   -- Run all validation checks

@@ -1,6 +1,6 @@
 -- stone/ui/lesson_pane.lua
 -- Single-purpose: build instruction pane content using nvim-float ContentBuilder.
--- Dependencies: nvim-float, lib/events
+-- Dependencies: nvim-float (ContentBuilder only), lib/events
 
 local M = {}
 
@@ -37,6 +37,28 @@ local function build_progress_bar(current, total, width)
   }
 end
 
+---Get the lesson pane buffer from state, validating it exists.
+---@param state State
+---@return integer? bufnr
+local function get_lesson_buf(state)
+  local bufnr = state:get('session.lesson_buf')
+  if bufnr and vim.api.nvim_buf_is_valid(bufnr) then
+    return bufnr
+  end
+  return nil
+end
+
+---Render ContentBuilder output into the lesson pane buffer.
+---@param bufnr integer lesson pane buffer number
+---@param cb table ContentBuilder instance
+local function render_cb(bufnr, cb)
+  local ns = vim.api.nvim_create_namespace('stone_lesson_pane')
+  -- Temporarily make buffer modifiable for rendering
+  vim.api.nvim_buf_set_option(bufnr, 'modifiable', true)
+  cb:render_to_buffer(bufnr, ns)
+  vim.api.nvim_buf_set_option(bufnr, 'modifiable', false)
+end
+
 ---Render the header section (belt, title, stars) into a ContentBuilder.
 ---@param cb table ContentBuilder
 ---@param state State
@@ -64,12 +86,11 @@ local function render_header(cb, state, lesson)
 end
 
 ---Render the lesson intro phase (concept explanation before exercises begin).
----@param panel_state table nvim-float multi-panel state
 ---@param state State
 ---@param lesson table lesson definition
-function M.render_intro(panel_state, state, lesson)
-  local lesson_panel = panel_state.panels.lesson
-  if not lesson_panel then
+function M.render_intro(state, lesson)
+  local bufnr = get_lesson_buf(state)
+  if not bufnr then
     return
   end
 
@@ -151,19 +172,17 @@ function M.render_intro(panel_state, state, lesson)
   cb:styled('  Press <Enter> to begin exercises...', 'stone_objective')
   cb:blank()
 
-  local ns = vim.api.nvim_create_namespace('stone_lesson_pane')
-  cb:render_to_buffer(lesson_panel.float.bufnr, ns)
+  render_cb(bufnr, cb)
 end
 
 ---Render the lesson pane for the current exercise (in-progress state).
----@param panel_state table nvim-float multi-panel state
 ---@param state State
 ---@param lesson table lesson definition
 ---@param exercise_index integer
 ---@param hints_revealed integer
-function M.render(panel_state, state, lesson, exercise_index, hints_revealed)
-  local lesson_panel = panel_state.panels.lesson
-  if not lesson_panel then
+function M.render(state, lesson, exercise_index, hints_revealed)
+  local bufnr = get_lesson_buf(state)
+  if not bufnr then
     return
   end
 
@@ -220,20 +239,17 @@ function M.render(panel_state, state, lesson, exercise_index, hints_revealed)
   cb:muted('  :Stone hint  :Stone reset')
   cb:muted('  :Stone skip  :Stone quit')
 
-  -- Render to the lesson panel buffer
-  local ns = vim.api.nvim_create_namespace('stone_lesson_pane')
-  cb:render_to_buffer(lesson_panel.float.bufnr, ns)
+  render_cb(bufnr, cb)
 end
 
 ---Render the lesson pane in exercise-complete state (stars + all hints revealed).
----@param panel_state table nvim-float multi-panel state
 ---@param state State
 ---@param lesson table lesson definition
 ---@param exercise_index integer
 ---@param is_last_exercise boolean
-function M.render_complete(panel_state, state, lesson, exercise_index, is_last_exercise)
-  local lesson_panel = panel_state.panels.lesson
-  if not lesson_panel then
+function M.render_complete(state, lesson, exercise_index, is_last_exercise)
+  local bufnr = get_lesson_buf(state)
+  if not bufnr then
     return
   end
 
@@ -331,8 +347,7 @@ function M.render_complete(panel_state, state, lesson, exercise_index, is_last_e
   end
   cb:muted('  :Stone quit to exit')
 
-  local ns = vim.api.nvim_create_namespace('stone_lesson_pane')
-  cb:render_to_buffer(lesson_panel.float.bufnr, ns)
+  render_cb(bufnr, cb)
 end
 
 return M

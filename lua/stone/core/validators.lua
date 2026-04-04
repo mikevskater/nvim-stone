@@ -4,7 +4,7 @@
 
 local M = {}
 
----@alias ValidatorType 'buffer_match'|'cursor_position'|'regex_match'|'custom_fn'|'keystroke_sequence'|'register_content'|'negative_check'
+---@alias ValidatorType 'buffer_match'|'cursor_position'|'regex_match'|'custom_fn'|'keystroke_sequence'|'register_content'|'negative_check'|'window_count'|'buffer_count'|'buffer_exists'|'buffer_focused'|'tab_count'|'quickfix_content'|'multi_buffer_match'|'command_executed'
 
 ---@class ValidationResult
 ---@field passed boolean
@@ -260,6 +260,205 @@ function M.custom_fn(context, expected)
   return { passed = false, message = 'custom_fn: invalid return value' }
 end
 
+---Check if the number of windows matches expected count.
+---@param window_count integer actual window count in session tab
+---@param expected integer expected window count
+---@return ValidationResult
+function M.window_count(window_count, expected)
+  if window_count == expected then
+    return { passed = true }
+  end
+  return {
+    passed = false,
+    message = string.format('Expected %d windows, got %d', expected, window_count),
+  }
+end
+
+---Check if the number of listed buffers matches expected count.
+---@param buffers table[] buffer info from context
+---@param expected integer expected buffer count
+---@return ValidationResult
+function M.buffer_count(buffers, expected)
+  local count = #buffers
+  if count == expected then
+    return { passed = true }
+  end
+  return {
+    passed = false,
+    message = string.format('Expected %d buffers, got %d', expected, count),
+  }
+end
+
+---Check if a buffer with a given name exists.
+---@param buffers table[] buffer info from context
+---@param expected table { name: string, pattern: boolean? }
+---@return ValidationResult
+function M.buffer_exists(buffers, expected)
+  local name = expected.name
+  if not name then
+    return { passed = false, message = 'buffer_exists: no name provided' }
+  end
+
+  for _, buf in ipairs(buffers) do
+    if expected.pattern then
+      if buf.name:match(name) or buf.full_name:match(name) then
+        return { passed = true }
+      end
+    else
+      if buf.name == name or buf.full_name == name then
+        return { passed = true }
+      end
+    end
+  end
+  return {
+    passed = false,
+    message = string.format('Buffer "%s" not found', name),
+  }
+end
+
+---Check if the currently focused buffer matches the expected name.
+---@param current_buf_name string current buffer's tail name
+---@param expected table { name: string, pattern: boolean? }
+---@return ValidationResult
+function M.buffer_focused(current_buf_name, expected)
+  local name = expected.name
+  if not name then
+    return { passed = false, message = 'buffer_focused: no name provided' }
+  end
+
+  if expected.pattern then
+    if current_buf_name:match(name) then
+      return { passed = true }
+    end
+  else
+    if current_buf_name == name then
+      return { passed = true }
+    end
+  end
+  return {
+    passed = false,
+    message = string.format('Expected focused buffer "%s", got "%s"', name, current_buf_name),
+  }
+end
+
+---Check if the number of tab pages matches expected count.
+---@param tab_count integer actual tab count
+---@param expected integer expected tab count
+---@return ValidationResult
+function M.tab_count(tab_count, expected)
+  if tab_count == expected then
+    return { passed = true }
+  end
+  return {
+    passed = false,
+    message = string.format('Expected %d tabs, got %d', expected, tab_count),
+  }
+end
+
+---Check quickfix list content.
+---@param quickfix table[] quickfix items from vim.fn.getqflist()
+---@param expected table { count: integer?, min_count: integer?, pattern: string? }
+---@return ValidationResult
+function M.quickfix_content(quickfix, expected)
+  local count = #quickfix
+
+  if expected.count ~= nil then
+    if count ~= expected.count then
+      return {
+        passed = false,
+        message = string.format('Expected %d quickfix items, got %d', expected.count, count),
+      }
+    end
+  end
+
+  if expected.min_count ~= nil then
+    if count < expected.min_count then
+      return {
+        passed = false,
+        message = string.format('Expected at least %d quickfix items, got %d', expected.min_count, count),
+      }
+    end
+  end
+
+  if expected.pattern then
+    for _, item in ipairs(quickfix) do
+      local text = item.text or ''
+      if text:match(expected.pattern) then
+        return { passed = true }
+      end
+    end
+    return {
+      passed = false,
+      message = string.format('No quickfix item matches pattern "%s"', expected.pattern),
+    }
+  end
+
+  return { passed = true }
+end
+
+---Check content of a specific named buffer (not necessarily the workspace).
+---@param buffers table[] buffer info from context
+---@param expected table { name: string, content: string|string[] }
+---@return ValidationResult
+function M.multi_buffer_match(buffers, expected)
+  local name = expected.name
+  if not name then
+    return { passed = false, message = 'multi_buffer_match: no buffer name provided' }
+  end
+
+  for _, buf in ipairs(buffers) do
+    if buf.name == name or buf.full_name == name then
+      return M.buffer_match(buf.lines, expected.content)
+    end
+  end
+  return {
+    passed = false,
+    message = string.format('Buffer "%s" not found for content match', name),
+  }
+end
+
+---Check if a specific Ex command was executed.
+---@param command_log string[] logged Ex commands
+---@param expected table { command: string, pattern: boolean?, count: integer? }
+---@return ValidationResult
+function M.command_executed(command_log, expected)
+  local cmd = expected.command
+  if not cmd then
+    return { passed = false, message = 'command_executed: no command provided' }
+  end
+
+  local found_count = 0
+  for _, logged in ipairs(command_log) do
+    if expected.pattern then
+      if logged:match(cmd) then
+        found_count = found_count + 1
+      end
+    else
+      if logged == cmd then
+        found_count = found_count + 1
+      end
+    end
+  end
+
+  if expected.count then
+    if found_count == expected.count then
+      return { passed = true }
+    end
+    return {
+      passed = false,
+      message = string.format('Expected command "%s" %d times, found %d', cmd, expected.count, found_count),
+    }
+  end
+
+  if found_count > 0 then
+    return { passed = true }
+  end
+  return {
+    passed = false,
+    message = string.format('Command "%s" was not executed', cmd),
+  }
+end
+
 ---Dispatch a validation check by type.
 ---@param check_type ValidatorType
 ---@param context table validation context (buffer_lines, cursor_pos, etc.)
@@ -280,6 +479,22 @@ function M.validate(check_type, context, expected)
     return M.register_content(context.registers or {}, expected)
   elseif check_type == 'negative_check' then
     return M.negative_check(context, expected)
+  elseif check_type == 'window_count' then
+    return M.window_count(context.window_count or 0, expected)
+  elseif check_type == 'buffer_count' then
+    return M.buffer_count(context.buffers or {}, expected)
+  elseif check_type == 'buffer_exists' then
+    return M.buffer_exists(context.buffers or {}, expected)
+  elseif check_type == 'buffer_focused' then
+    return M.buffer_focused(context.current_buf_name or '', expected)
+  elseif check_type == 'tab_count' then
+    return M.tab_count(context.tab_count or 0, expected)
+  elseif check_type == 'quickfix_content' then
+    return M.quickfix_content(context.quickfix or {}, expected)
+  elseif check_type == 'multi_buffer_match' then
+    return M.multi_buffer_match(context.buffers or {}, expected)
+  elseif check_type == 'command_executed' then
+    return M.command_executed(context.command_log or {}, expected)
   else
     return { passed = false, message = 'Unknown validator: ' .. tostring(check_type) }
   end

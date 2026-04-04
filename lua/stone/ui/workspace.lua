@@ -33,10 +33,8 @@ function M.setup_exercise(state, exercise)
     pcall(vim.api.nvim_win_set_cursor, workspace_win, cursor)
   end
 
-  -- Set filetype if specified
-  if exercise.filetype then
-    vim.api.nvim_buf_set_option(workspace_buf, 'filetype', exercise.filetype)
-  end
+  -- Set filetype (reset to empty if not specified, so previous exercise's filetype doesn't bleed)
+  vim.api.nvim_buf_set_option(workspace_buf, 'filetype', exercise.filetype or '')
 end
 
 ---Update the status virtual text on the workspace buffer.

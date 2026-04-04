@@ -109,17 +109,8 @@ function M.init(events, state)
     })
   end))
 
-  -- Wire: validation:failed → error flash in workspace
-  local last_error_flash = 0
-  table.insert(unsubs, events:on('validation:failed', function()
-    -- Throttle error flashes to at most once per second
-    local now = vim.loop.hrtime() / 1e9
-    if now - last_error_flash < 1.0 then
-      return
-    end
-    last_error_flash = now
-    require('stone.ui.workspace').show_error(state)
-  end))
+  -- validation:failed is intentionally not wired to any visual feedback —
+  -- flashing red while the user is mid-edit is distracting
 
   -- Wire: lesson:complete → score → level → streak → persist
   table.insert(unsubs, events:on('lesson:complete', function(data)
