@@ -114,6 +114,44 @@ function M.init(events, state)
     })
   end))
 
+  -- Wire: timed:tick → update workspace with countdown display
+  table.insert(unsubs, events:on('timed:tick', function(data)
+    if not state:get('session.active') then
+      return
+    end
+    local lesson = state:get('current.lesson')
+    local exercise_index = state:get('current.exercise_index')
+    if not lesson or not exercise_index then
+      return
+    end
+    local exercise = lesson.exercises[exercise_index]
+    local workspace = require('stone.ui.workspace')
+    workspace.update_status(state, {
+      keystrokes = state:get('current.keystrokes') or 0,
+      par = exercise and exercise.par or nil,
+      countdown = data.remaining,
+      urgency = data.urgency,
+    })
+  end))
+
+  -- Wire: timed:expired → apply penalty or force-complete
+  table.insert(unsubs, events:on('timed:expired', function(data)
+    if not state:get('session.active') then
+      return
+    end
+    local action = data.action or 'penalty'
+    if action == 'fail' then
+      -- Auto-skip with 0 XP
+      vim.notify('Stone: Time expired! Exercise skipped.', vim.log.levels.WARN)
+      require('stone.engine.runner').skip(events, state)
+    else
+      -- 'penalty' — let the user continue but mark that time expired
+      -- The time_multiplier in scorer will handle the penalty via the large elapsed value
+      vim.notify('Stone: Time expired! Finish the exercise for reduced XP.', vim.log.levels.WARN)
+      state:set('current.timed_expired', true)
+    end
+  end))
+
   -- validation:failed is intentionally not wired to any visual feedback —
   -- flashing red while the user is mid-edit is distracting
 

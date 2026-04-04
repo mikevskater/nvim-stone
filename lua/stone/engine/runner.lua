@@ -190,6 +190,15 @@ function M._load_exercise(events, state)
     end
   end
 
+  -- Start timed challenge if exercise or lesson defines one
+  local timed = require('stone.engine.timed_challenge')
+  timed.stop()
+  local timed_config = exercise.timed_challenge
+    or (state:get('current.lesson') and state:get('current.lesson').timed_challenge)
+  if timed_config then
+    timed.start(events, state, timed_config)
+  end
+
   -- Load key restrictions for this exercise (if any)
   local workspace_buf = state:get('session.workspace_buf')
   if workspace_buf then
@@ -390,6 +399,7 @@ function M.cleanup(state)
   M._clear_continue_keymap()
   require('stone.engine.restriction').cleanup()
   require('stone.engine.lsp_mock').teardown()
+  require('stone.engine.timed_challenge').reset()
   if state then
     require('stone.engine.session').cleanup_secondary_buffers(state)
   end

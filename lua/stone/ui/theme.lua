@@ -31,6 +31,8 @@ function M.register()
     stone_hint_hidden = 'StoneHintHidden',
     stone_keystroke = 'StoneKeystroke',
     stone_timer = 'StoneTimer',
+    stone_timer_warn = 'StoneTimerWarn',
+    stone_timer_critical = 'StoneTimerCritical',
     stone_xp = 'StoneXP',
     stone_title = 'StoneTitle',
     stone_progress_filled = 'StoneProgressFilled',
@@ -64,6 +66,8 @@ function M.register()
     StoneTitle = { fg = '#FFFFFF', bold = true },
     StoneProgressFilled = { fg = '#32CD32' },
     StoneProgressEmpty = { fg = '#555555' },
+    StoneTimerWarn = { fg = '#FFD700', bold = true },
+    StoneTimerCritical = { fg = '#DC143C', bold = true },
     StoneSuccessFlash = { bg = '#1a3a1a' },
     StoneErrorFlash = { bg = '#3a1a1a' },
   })

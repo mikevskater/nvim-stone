@@ -10,6 +10,13 @@ return {
   estimated_minutes = 15,
   concepts = { 'navigation-mastery', 'search-replace-mastery', 'automation-mastery', 'neovim-config-mastery' },
 
+  timed_challenge = {
+    time_limit = 600,
+    warn_threshold = 0.5,
+    critical_threshold = 0.2,
+    expire_action = 'penalty',
+  },
+
   intro = {
     text = 'This is it. The Final Challenge. Every belt, every lesson, every keystroke has led to '
       .. 'this moment. In four exercises you will prove mastery across the entire curriculum: precise '
@@ -58,6 +65,7 @@ return {
       },
       initial_cursor = { 2, 4 },
       par = 22,
+      time_par = 120,
       hints = {
         'Position your cursor inside the braces of `calculate` and use `ci{` to change the entire body.',
         'Type the new return statement with proper indentation.',
@@ -100,6 +108,7 @@ return {
       },
       initial_cursor = { 1, 0 },
       par = 25,
+      time_par = 120,
       hints = {
         '`:%s/old/new/g` replaces all occurrences in the file.',
         'The `%` means every line, the `g` flag means every match on each line.',
@@ -158,6 +167,7 @@ return {
       },
       initial_cursor = { 4, 0 },
       par = 52,
+      time_par = 180,
       hints = {
         'Record a macro: `qa` to start, add the two lines after the "port" line, move to the next block, `q` to stop.',
         'Replay with `3@a` to apply to the remaining three blocks.',
@@ -226,6 +236,7 @@ return {
       },
       initial_cursor = { 10, 0 },
       par = 200,
+      time_par = 180,
       hints = {
         'Use `cc` to replace each TODO line with the correct code.',
         '`vim.keymap.set` takes mode, lhs, rhs, and an options table.',

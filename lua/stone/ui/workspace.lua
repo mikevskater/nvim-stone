@@ -39,7 +39,7 @@ end
 
 ---Update the status virtual text on the workspace buffer.
 ---@param state State
----@param info table { keystrokes: integer, par: integer?, elapsed: integer? }
+---@param info table { keystrokes: integer, par: integer?, elapsed: integer?, countdown: integer?, urgency: string? }
 function M.update_status(state, info)
   local workspace_buf = state:get('session.workspace_buf')
   if not workspace_buf or not vim.api.nvim_buf_is_valid(workspace_buf) then
@@ -60,7 +60,19 @@ function M.update_status(state, info)
   if info.par then
     table.insert(chunks, { string.format('  Par: %d', info.par), 'StoneTimer' })
   end
-  if info.elapsed then
+
+  if info.countdown then
+    -- Timed challenge mode: show countdown with urgency coloring
+    local timer_hl = 'StoneTimer'
+    if info.urgency == 'critical' then
+      timer_hl = 'StoneTimerCritical'
+    elseif info.urgency == 'warn' then
+      timer_hl = 'StoneTimerWarn'
+    end
+    local minutes = math.floor(info.countdown / 60)
+    local seconds = info.countdown % 60
+    table.insert(chunks, { string.format('  %d:%02d', minutes, seconds), timer_hl })
+  elseif info.elapsed then
     table.insert(chunks, { string.format('  Time: %ds', info.elapsed), 'StoneTimer' })
   end
 
