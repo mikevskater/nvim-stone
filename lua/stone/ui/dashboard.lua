@@ -175,7 +175,7 @@ function M.open(events, state)
     { key = 'D', label = daily_label, event = 'dashboard:daily', ready = true },
     { key = 'R', label = recall_label, event = 'dashboard:recall', ready = true },
     { key = 'A', label = '  [A]  Achievements', event = 'dashboard:achievements', ready = true },
-    { key = 'S', label = '  [S]  Stats & History', event = 'dashboard:stats' },
+    { key = 'S', label = '  [S]  Stats & History', event = 'dashboard:stats', ready = true },
   }
 
   for _, action in ipairs(actions) do

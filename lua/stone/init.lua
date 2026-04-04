@@ -302,6 +302,12 @@ function M.daily()
   )
 end
 
+---Show detailed stats and analytics.
+function M.stats()
+  M._ensure_setup()
+  require('stone.ui.stats_view').open(events, state)
+end
+
 ---Show quick progress summary.
 function M.progress()
   M._ensure_setup()

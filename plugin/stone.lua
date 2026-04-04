@@ -27,6 +27,8 @@ vim.api.nvim_create_user_command('Stone', function(opts)
     stone.quit()
   elseif subcmd == 'progress' then
     stone.progress()
+  elseif subcmd == 'stats' then
+    stone.stats()
   elseif subcmd == 'start' then
     stone.start(args[2])
   elseif subcmd == 'review' then
@@ -41,7 +43,7 @@ vim.api.nvim_create_user_command('Stone', function(opts)
 end, {
   nargs = '*',
   complete = function(_, line)
-    local subcmds = { 'daily', 'hint', 'reset', 'resetall', 'review', 'skip', 'quit', 'progress', 'start' }
+    local subcmds = { 'daily', 'hint', 'progress', 'reset', 'resetall', 'review', 'skip', 'start', 'stats', 'quit' }
     local parts = vim.split(vim.trim(line), '%s+')
     if #parts <= 2 then
       local prefix = parts[2] or ''

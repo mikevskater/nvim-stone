@@ -59,6 +59,11 @@ function M.init(events, state)
     require('stone.ui.practice_arena').open(events, state)
   end))
 
+  -- Wire: dashboard:stats → open stats view
+  table.insert(unsubs, events:on('dashboard:stats', function()
+    require('stone.ui.stats_view').open(events, state)
+  end))
+
   -- Wire: lesson:start → initialize session tracking on first lesson
   table.insert(unsubs, events:on('lesson:start', function()
     if not state:get('session.tracking_started') then
@@ -282,6 +287,15 @@ function M.init(events, state)
     end
 
     if milestone then
+      -- Award milestone bonus XP
+      if milestone.bonus_xp and milestone.bonus_xp > 0 then
+        progress.profile.total_xp = progress.profile.total_xp + milestone.bonus_xp
+        total_xp = total_xp + milestone.bonus_xp
+        -- Recalculate level after bonus
+        new_level, new_rank = leveler.calculate(progress.profile.total_xp)
+        progress.profile.level = new_level
+        progress.profile.rank = new_rank
+      end
       events:emit('streak:milestone', milestone)
     end
 
