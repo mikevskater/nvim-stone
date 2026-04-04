@@ -114,6 +114,18 @@ function M._start_tracking(events, state)
   require('stone.engine.input').start(events, state)
 end
 
+---Get the previous exercise (for teardown), or nil if this is the first.
+---@param state State
+---@param lesson table
+---@param current_index integer
+---@return table?
+function M._get_previous_exercise(state, lesson, current_index)
+  if current_index > 1 then
+    return lesson.exercises[current_index - 1]
+  end
+  return nil
+end
+
 ---Load the current exercise into the workspace.
 ---@param events EventBus
 ---@param state State
@@ -139,6 +151,12 @@ function M._load_exercise(events, state)
   -- Remove any pending continue keymap
   M._clear_continue_keymap()
 
+  -- Tear down previous exercise if it had a teardown function
+  local prev_exercise = M._get_previous_exercise(state, lesson, exercise_index)
+  if prev_exercise and type(prev_exercise.teardown) == 'function' then
+    pcall(prev_exercise.teardown)
+  end
+
   -- Clean up secondary buffers from previous exercise
   local session = require('stone.engine.session')
   session.cleanup_secondary_buffers(state)
@@ -147,6 +165,11 @@ function M._load_exercise(events, state)
   local workspace = require('stone.ui.workspace')
   workspace.setup_exercise(state, exercise)
   workspace.clear_status(state)
+
+  -- Run exercise setup function (e.g., pre-seed registers for macro exercises)
+  if type(exercise.setup) == 'function' then
+    pcall(exercise.setup)
+  end
 
   -- Create secondary buffers if exercise defines them
   if exercise.secondary_buffers and #exercise.secondary_buffers > 0 then

@@ -79,7 +79,7 @@ function M._run_checks(events, state)
   local needs_registers = false
   for _, check in ipairs(exercise.validation) do
     local t = check.type
-    if t == 'register_content' then
+    if t == 'register_content' or t == 'macro_recorded' then
       needs_registers = true
     elseif t == 'window_count' or t == 'buffer_count' or t == 'buffer_exists'
         or t == 'buffer_focused' or t == 'tab_count' or t == 'quickfix_content'
@@ -91,7 +91,8 @@ function M._run_checks(events, state)
   if needs_registers then
     context.registers = {}
     for _, check in ipairs(exercise.validation) do
-      if check.type == 'register_content' and check.expected and check.expected.register then
+      if (check.type == 'register_content' or check.type == 'macro_recorded')
+          and check.expected and check.expected.register then
         local reg = check.expected.register
         context.registers[reg] = vim.fn.getreg(reg)
       end

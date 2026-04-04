@@ -4,7 +4,7 @@
 
 local M = {}
 
----@alias ValidatorType 'buffer_match'|'cursor_position'|'regex_match'|'custom_fn'|'keystroke_sequence'|'register_content'|'negative_check'|'window_count'|'buffer_count'|'buffer_exists'|'buffer_focused'|'tab_count'|'quickfix_content'|'multi_buffer_match'|'command_executed'
+---@alias ValidatorType 'buffer_match'|'cursor_position'|'regex_match'|'custom_fn'|'keystroke_sequence'|'register_content'|'negative_check'|'window_count'|'buffer_count'|'buffer_exists'|'buffer_focused'|'tab_count'|'quickfix_content'|'multi_buffer_match'|'command_executed'|'macro_recorded'
 
 ---@class ValidationResult
 ---@field passed boolean
@@ -459,6 +459,49 @@ function M.command_executed(command_log, expected)
   }
 end
 
+---Check that a macro was recorded into a register.
+---Validates the register is non-empty and optionally checks content pattern or min length.
+---@param registers table register name -> content mapping
+---@param expected table { register: string, pattern?: string, min_length?: integer }
+---@return ValidationResult
+function M.macro_recorded(registers, expected)
+  local reg = expected.register
+  if not reg then
+    return { passed = false, message = 'macro_recorded: no register specified' }
+  end
+
+  local content = registers[reg]
+  if content == nil or content == '' then
+    return {
+      passed = false,
+      message = string.format('No macro recorded in register "%s"', reg),
+    }
+  end
+
+  -- Check minimum length (macro must contain enough keystrokes)
+  if expected.min_length and #content < expected.min_length then
+    return {
+      passed = false,
+      message = string.format(
+        'Macro in register "%s" too short (%d chars, expected at least %d)',
+        reg, #content, expected.min_length
+      ),
+    }
+  end
+
+  -- Check pattern match on macro content
+  if expected.pattern then
+    if not content:match(expected.pattern) then
+      return {
+        passed = false,
+        message = string.format('Macro in register "%s" does not match expected pattern', reg),
+      }
+    end
+  end
+
+  return { passed = true }
+end
+
 ---Dispatch a validation check by type.
 ---@param check_type ValidatorType
 ---@param context table validation context (buffer_lines, cursor_pos, etc.)
@@ -495,6 +538,8 @@ function M.validate(check_type, context, expected)
     return M.multi_buffer_match(context.buffers or {}, expected)
   elseif check_type == 'command_executed' then
     return M.command_executed(context.command_log or {}, expected)
+  elseif check_type == 'macro_recorded' then
+    return M.macro_recorded(context.registers or {}, expected)
   else
     return { passed = false, message = 'Unknown validator: ' .. tostring(check_type) }
   end
