@@ -58,6 +58,17 @@ return {
       },
       initial_cursor = { 6, 0 },
       par = 61,
+      lsp_mock = {
+        server_name = 'stone-lua-ls',
+        symbols = {
+          { name = 'on_attach', lnum = 0, col = 15, hover = 'function on_attach(client: lsp.Client, bufnr: integer)\nCallback invoked when an LSP client attaches to a buffer.' },
+          { name = 'vim.keymap.set', lnum = 3, col = 2, hover = 'vim.keymap.set(mode, lhs, rhs, opts)\nSet a keymap in the given mode(s).' },
+          { name = 'vim.lsp.buf.definition', lnum = 3, col = 30, hover = 'vim.lsp.buf.definition()\nJump to the definition of the symbol under the cursor.' },
+        },
+        diagnostics = {
+          { lnum = 5, col = 2, end_lnum = 5, end_col = 38, severity = vim.diagnostic.severity.HINT, message = 'TODO: add gD for declaration' },
+        },
+      },
       hints = {
         'Follow the same pattern as the other keymaps but use "gD" and `vim.lsp.buf.declaration`.',
         'Use `cc` to change the line, type the statement with two-space indent, then press `<Esc>`.',
@@ -96,6 +107,16 @@ return {
       },
       initial_cursor = { 7, 0 },
       par = 127,
+      lsp_mock = {
+        server_name = 'stone-lua-ls',
+        symbols = {
+          { name = 'on_attach', lnum = 0, col = 15, hover = 'function on_attach(client, bufnr)\nLSP on_attach callback.' },
+        },
+        diagnostics = {
+          { lnum = 6, col = 2, end_lnum = 6, end_col = 36, severity = vim.diagnostic.severity.HINT, message = 'TODO: add gi for implementation' },
+          { lnum = 7, col = 2, end_lnum = 7, end_col = 38, severity = vim.diagnostic.severity.HINT, message = 'TODO: add <leader>rn for rename' },
+        },
+      },
       hints = {
         'Line 7: `  vim.keymap.set("n", "gi", vim.lsp.buf.implementation, opts)`',
         'Line 8: `  vim.keymap.set("n", "<leader>rn", vim.lsp.buf.rename, opts)`',
@@ -131,6 +152,16 @@ return {
       },
       initial_cursor = { 4, 0 },
       par = 63,
+      lsp_mock = {
+        server_name = 'stone-lua-ls',
+        symbols = {
+          { name = 'on_attach', lnum = 0, col = 15, hover = 'function on_attach(client, bufnr)\nLSP on_attach callback.' },
+          { name = 'lspconfig', lnum = 3, col = 9, hover = 'module lspconfig\nNeovim LSP configuration helper plugin.' },
+        },
+        diagnostics = {
+          { lnum = 3, col = 2, end_lnum = 3, end_col = 40, severity = vim.diagnostic.severity.HINT, message = 'TODO: configure lua_ls with on_attach' },
+        },
+      },
       hints = {
         'Use `require("lspconfig")` to access the lspconfig module.',
         'Chain `.lua_ls.setup()` to configure the Lua language server.',
@@ -164,6 +195,16 @@ return {
       },
       initial_cursor = { 7, 0 },
       par = 77,
+      lsp_mock = {
+        server_name = 'stone-lua-ls',
+        symbols = {
+          { name = 'on_attach', lnum = 0, col = 15, hover = 'function on_attach(client, bufnr)\nLSP on_attach callback.' },
+          { name = 'vim.lsp.buf.code_action', lnum = 6, col = 2, hover = 'vim.lsp.buf.code_action()\nSelect a code action from the LSP server.' },
+        },
+        diagnostics = {
+          { lnum = 6, col = 2, end_lnum = 6, end_col = 55, severity = vim.diagnostic.severity.HINT, message = 'TODO: add <leader>ca for code action (normal + visual mode)' },
+        },
+      },
       hints = {
         'Use a table of modes `{ "n", "v" }` to support both normal and visual mode.',
         'The function is `vim.lsp.buf.code_action`.',

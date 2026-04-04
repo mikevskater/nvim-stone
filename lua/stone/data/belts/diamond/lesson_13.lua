@@ -77,6 +77,18 @@ return {
       },
       initial_cursor = { 1, 0 },
       par = 33,
+      lsp_mock = {
+        server_name = 'stone-lua-ls',
+        symbols = {
+          { name = 'setup_diagnostics', lnum = 2, col = 11, hover = 'function M.setup_diagnostics()\nConfigure Neovim diagnostic display settings.' },
+          { name = 'get_diagnostic_count', lnum = 12, col = 11, hover = 'function M.get_diagnostic_count(bufnr)\nCount diagnostics by severity for a buffer.' },
+        },
+        diagnostics = {
+          { lnum = 4, col = 4, end_lnum = 4, end_col = 24, severity = vim.diagnostic.severity.WARN, message = 'virtual_text disabled — diagnostics may be invisible inline' },
+          { lnum = 7, col = 4, end_lnum = 7, end_col = 25, severity = vim.diagnostic.severity.WARN, message = 'severity_sort disabled — diagnostics may appear in random order' },
+          { lnum = 8, col = 4, end_lnum = 8, end_col = 27, severity = vim.diagnostic.severity.HINT, message = 'update_in_insert is distracting during editing' },
+        },
+      },
       hints = {
         'Go to line 5 with `5G`, jump to end with `$`, then `b` to land on `false`, and `ciwtrue<Esc>`.',
         'Repeat for line 8: `8G$bciwtrue<Esc>` (change `false` to `true`).',
@@ -212,6 +224,16 @@ return {
       },
       initial_cursor = { 7, 0 },
       par = 38,
+      lsp_mock = {
+        server_name = 'stone-lua-ls',
+        symbols = {
+          { name = 'diagnostics_to_quickfix', lnum = 2, col = 11, hover = 'function M.diagnostics_to_quickfix(bufnr)\nConvert buffer diagnostics into quickfix entries.' },
+          { name = 'vim.fn.setqflist', lnum = 6, col = 2, hover = 'vim.fn.setqflist(list, action?)\nSet the quickfix list. Action "r" replaces.' },
+        },
+        diagnostics = {
+          { lnum = 6, col = 2, end_lnum = 6, end_col = 33, severity = vim.diagnostic.severity.HINT, message = 'TODO: set the quickfix list' },
+        },
+      },
       hints = {
         'Delete the TODO line with `cc` to replace it.',
         'Type: `  vim.fn.setqflist(qf_entries, "r")`',

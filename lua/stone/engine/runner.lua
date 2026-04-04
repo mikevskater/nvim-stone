@@ -157,6 +157,12 @@ function M._load_exercise(events, state)
     pcall(prev_exercise.teardown)
   end
 
+  -- Tear down mock LSP from previous exercise if it was active
+  local lsp_mock = require('stone.engine.lsp_mock')
+  if lsp_mock.is_active() then
+    lsp_mock.teardown()
+  end
+
   -- Clean up secondary buffers from previous exercise
   local session = require('stone.engine.session')
   session.cleanup_secondary_buffers(state)
@@ -174,6 +180,14 @@ function M._load_exercise(events, state)
   -- Create secondary buffers if exercise defines them
   if exercise.secondary_buffers and #exercise.secondary_buffers > 0 then
     session.create_secondary_buffers(events, state, exercise.secondary_buffers, exercise.layout)
+  end
+
+  -- Set up mock LSP environment if exercise requests it
+  if exercise.lsp_mock then
+    local workspace_buf_for_lsp = state:get('session.workspace_buf')
+    if workspace_buf_for_lsp then
+      require('stone.engine.lsp_mock').setup(workspace_buf_for_lsp, exercise.lsp_mock)
+    end
   end
 
   -- Load key restrictions for this exercise (if any)
@@ -375,6 +389,7 @@ function M.cleanup(state)
   completing = false
   M._clear_continue_keymap()
   require('stone.engine.restriction').cleanup()
+  require('stone.engine.lsp_mock').teardown()
   if state then
     require('stone.engine.session').cleanup_secondary_buffers(state)
   end

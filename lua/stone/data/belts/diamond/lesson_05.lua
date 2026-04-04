@@ -51,6 +51,16 @@ return {
       },
       initial_cursor = { 3, 0 },
       par = 63,
+      lsp_mock = {
+        server_name = 'stone-lua-ls',
+        symbols = {
+          { name = 'on_attach', lnum = 0, col = 24, hover = 'function on_attach(client, bufnr)\nLSP on_attach callback.' },
+          { name = 'vim.lsp.buf.rename', lnum = 2, col = 2, hover = 'vim.lsp.buf.rename(new_name?)\nRename the symbol under the cursor.' },
+        },
+        diagnostics = {
+          { lnum = 2, col = 0, end_lnum = 2, end_col = 0, severity = vim.diagnostic.severity.HINT, message = 'Missing rename keymap in on_attach' },
+        },
+      },
       hints = {
         'The blank line 3 is where you should add the rename keymap.',
         'Use `cc` to change the blank line, then type the full keymap statement.',
@@ -82,6 +92,14 @@ return {
       },
       initial_cursor = { 2, 17 },
       par = 48,
+      lsp_mock = {
+        server_name = 'stone-lua-ls',
+        diagnostics = {
+          { lnum = 0, col = 0, end_lnum = 0, end_col = 24, severity = vim.diagnostic.severity.ERROR, message = 'Undefined variable: some_func' },
+          { lnum = 2, col = 0, end_lnum = 2, end_col = 14, severity = vim.diagnostic.severity.WARN, message = 'Unused variable: signs' },
+          { lnum = 4, col = 0, end_lnum = 4, end_col = 20, severity = vim.diagnostic.severity.HINT, message = 'Consider using local' },
+        },
+      },
       hints = {
         'You need to change `false` on line 2 to a table with a severity filter.',
         'The filter table is: `{ severity = vim.diagnostic.severity.ERROR }`.',
@@ -112,6 +130,17 @@ return {
       },
       initial_cursor = { 5, 0 },
       par = 100,
+      lsp_mock = {
+        server_name = 'stone-lua-ls',
+        symbols = {
+          { name = 'map', lnum = 0, col = 6, hover = 'function map(mode, lhs, rhs)\nLocal helper to set buffer-local keymaps.' },
+          { name = 'vim.lsp.buf.code_action', lnum = 4, col = 0, hover = 'vim.lsp.buf.code_action()\nSelect a code action from the LSP server.' },
+          { name = 'vim.diagnostic.open_float', lnum = 4, col = 0, hover = 'vim.diagnostic.open_float(opts?)\nShow diagnostic in a floating window.' },
+        },
+        diagnostics = {
+          { lnum = 3, col = 0, end_lnum = 3, end_col = 5, severity = vim.diagnostic.severity.WARN, message = 'Incomplete keymap setup — missing code_action and diagnostic float' },
+        },
+      },
       hints = {
         'From line 5, use `o` to open a new line below and start typing.',
         'First line: `map("n", "<leader>ca", vim.lsp.buf.code_action)` then `<CR>` for a new line.',
@@ -143,6 +172,17 @@ return {
       },
       initial_cursor = { 2, 0 },
       par = 117,
+      lsp_mock = {
+        server_name = 'stone-lua-ls',
+        symbols = {
+          { name = 'count_errors', lnum = 0, col = 15, hover = 'function count_errors(bufnr)\nCount ERROR-level diagnostics in a buffer.' },
+          { name = 'vim.diagnostic.get', lnum = 1, col = 2, hover = 'vim.diagnostic.get(bufnr?, opts?)\nGet diagnostics for a buffer. Filter with opts.severity.' },
+        },
+        diagnostics = {
+          { lnum = 1, col = 2, end_lnum = 1, end_col = 62, severity = vim.diagnostic.severity.HINT, message = 'TODO: get diagnostics for bufnr filtered to ERROR severity' },
+          { lnum = 2, col = 2, end_lnum = 2, end_col = 25, severity = vim.diagnostic.severity.HINT, message = 'TODO: return the count' },
+        },
+      },
       hints = {
         'Select both TODO lines with `Vj`, then `c` to change them and type the implementation.',
         'Line 1: `  local diagnostics = vim.diagnostic.get(bufnr, { severity = vim.diagnostic.severity.ERROR })`',
