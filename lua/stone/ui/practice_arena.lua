@@ -187,9 +187,8 @@ function M.open(events, state)
           ['<Down>'] = function() win:focus_next_element() end,
           ['<Up>'] = function() win:focus_prev_element() end,
           ['<CR>'] = function() win:interact_at_cursor() end,
-          q = function()
-            if win then win:close() end
-          end,
+          q = function() if win then win:close() end end,
+          Q = function() if win then win:close() end end,
         },
       })
       win:enable_element_tracking()

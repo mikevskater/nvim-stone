@@ -15,6 +15,9 @@ local active = false
 ---@type boolean whether tracking has started (first keystroke received)
 local tracking = false
 
+---@type boolean whether counting is paused (exercise completed, waiting for next)
+local paused = false
+
 ---@type integer? autocmd group for command logging
 local cmd_augroup = nil
 
@@ -39,7 +42,7 @@ function M.start(events, state)
 
   -- Keystroke capture via vim.on_key
   on_key_ns = vim.on_key(function(key, typed)
-    if not active then
+    if not active or paused then
       return
     end
 
@@ -108,7 +111,7 @@ function M.start(events, state)
   vim.api.nvim_create_autocmd('CmdlineLeave', {
     group = cmd_augroup,
     callback = function()
-      if not active then
+      if not active or paused then
         return
       end
 
@@ -164,11 +167,23 @@ function M.get_count(state)
   return state:get('current.keystrokes') or 0
 end
 
+---Pause keystroke counting (e.g. after exercise completion).
+function M.pause()
+  paused = true
+end
+
+---Resume keystroke counting (e.g. when next exercise loads).
+function M.resume()
+  paused = false
+end
+
 ---Reset keystroke count, keystroke log, command log, and tracking flag.
+---Also resumes counting if paused.
 ---Timer is NOT started here — it starts on the next keystroke.
 ---@param state State
 function M.reset(state)
   tracking = false
+  paused = false
   state:set('current.keystrokes', 0)
   state:set('current.keystroke_log', {})
   state:set('current.command_log', {})

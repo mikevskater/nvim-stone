@@ -108,6 +108,9 @@ function M.start(lesson_id)
   if not session.is_active() then
     local config = require('stone.config').get()
     session.open(events, state, config)
+
+    -- Re-initialize checker (quit() cleans it up, but setup() won't re-run)
+    require('stone.engine.checker').init(events, state)
   end
 
   -- Start the lesson runner (it will start input/timer when exercises begin)
@@ -234,6 +237,7 @@ function M.review()
   if not session.is_active() then
     local config = require('stone.config').get()
     session.open(events, state, config)
+    require('stone.engine.checker').init(events, state)
   end
 
   -- Start the drill (runner handles input/timer start)
@@ -291,6 +295,7 @@ function M.daily()
   if not session.is_active() then
     local config = require('stone.config').get()
     session.open(events, state, config)
+    require('stone.engine.checker').init(events, state)
   end
 
   -- Start the challenge (runner handles input/timer start)

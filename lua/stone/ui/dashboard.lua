@@ -214,11 +214,11 @@ function M.open(events, state)
   -- Footer hint
   cb:muted('  Press a key to navigate  |  q to close')
 
-  -- Build keymaps for hotkeys
+  -- Build keymaps for hotkeys (both uppercase and lowercase)
   local keymaps = {}
   for _, action in ipairs(actions) do
     local a = action
-    keymaps[a.key] = function()
+    local handler = function()
       if a.ready then
         if win then win:close() end
         events:emit(a.event)
@@ -226,6 +226,8 @@ function M.open(events, state)
         vim.notify('Stone: ' .. a.label:match('%]%s+(.+)') .. ' — coming soon', vim.log.levels.INFO)
       end
     end
+    keymaps[a.key] = handler
+    keymaps[a.key:lower()] = handler
   end
 
   -- Open floating window

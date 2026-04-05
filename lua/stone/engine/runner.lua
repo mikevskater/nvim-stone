@@ -20,8 +20,8 @@ local continue_buf = nil
 function M.start(lesson, events, state)
   completing = false
   state:set('current.lesson', lesson)
-  state:set('current.exercise_index', 1)
   state:set('current.keystrokes', 0)
+  state:set('current.total_keystrokes', 0)
   state:set('current.hints_revealed', 0)
   state:set('current.elapsed_seconds', 0)
 
@@ -35,9 +35,13 @@ function M.start(lesson, events, state)
 
   -- Show intro phase if lesson has intro content
   if lesson.intro and lesson.intro.text then
+    -- Don't set exercise_index yet — the checker guards on it being nil,
+    -- so no validation runs during the intro phase.
+    state:set('current.exercise_index', nil)
     M._show_intro(events, state, lesson)
   else
-    -- No intro — start tracking and load first exercise immediately
+    -- No intro — set exercise index and start immediately
+    state:set('current.exercise_index', 1)
     M._start_tracking(events, state)
     M._load_exercise(events, state)
   end
@@ -100,6 +104,8 @@ function M._set_intro_continue_keymap(events, state)
     if workspace_buf and vim.api.nvim_buf_is_valid(workspace_buf) then
       vim.api.nvim_buf_set_option(workspace_buf, 'modifiable', true)
     end
+    -- Set exercise index now that exercises are actually beginning
+    state:set('current.exercise_index', 1)
     -- Start input capture and timer now that exercises are beginning
     M._start_tracking(events, state)
     M._load_exercise(events, state)
@@ -144,9 +150,10 @@ function M._load_exercise(events, state)
   -- Reset completion guard for new exercise
   completing = false
 
-  -- Reset per-exercise stats (keystrokes, command log)
+  -- Reset per-exercise stats (keystrokes, command log, checkpoints)
   -- Timer will start on the first keystroke (see input.lua)
   require('stone.engine.input').reset(state)
+  state:set('current.checkpoint_index', 1)
 
   -- Remove any pending continue keymap
   M._clear_continue_keymap()
@@ -224,6 +231,9 @@ function M._on_exercise_complete(events, state, data)
   end
   completing = true
 
+  -- Pause keystroke counting so post-completion keys don't inflate the score
+  require('stone.engine.input').pause()
+
   local lesson = state:get('current.lesson')
   if not lesson then
     return
@@ -231,6 +241,11 @@ function M._on_exercise_complete(events, state, data)
 
   local exercise_index = state:get('current.exercise_index')
   local is_last = exercise_index >= #lesson.exercises
+
+  -- Accumulate keystrokes across exercises
+  local exercise_keystrokes = state:get('current.keystrokes') or 0
+  local total_keystrokes = (state:get('current.total_keystrokes') or 0) + exercise_keystrokes
+  state:set('current.total_keystrokes', total_keystrokes)
 
   -- Stop timer and accumulate elapsed time across exercises
   local timer = require('stone.engine.timer')
@@ -249,7 +264,7 @@ function M._on_exercise_complete(events, state, data)
     events:emit('lesson:complete', {
       lesson = lesson,
       lesson_id = lesson.id,
-      keystrokes = state:get('current.keystrokes') or 0,
+      keystrokes = total_keystrokes,
       hints_used = state:get('current.hints_revealed') or 0,
       elapsed = elapsed,
     })
@@ -261,7 +276,27 @@ function M._on_exercise_complete(events, state, data)
   )
 
   if is_last then
-    -- Show results popup with action choices
+    -- Wait for Enter before showing results (lesson pane already prompts)
+    M._set_results_keymap(events, state)
+  else
+    -- Set up Enter keymap on workspace buffer to advance to next exercise
+    M._set_continue_keymap(events, state, false)
+  end
+end
+
+---Set a temporary <Enter> keymap on the workspace buffer to show results popup.
+---@param events EventBus
+---@param state State
+function M._set_results_keymap(events, state)
+  local workspace_buf = state:get('session.workspace_buf')
+  if not workspace_buf or not vim.api.nvim_buf_is_valid(workspace_buf) then
+    return
+  end
+
+  continue_buf = workspace_buf
+
+  vim.keymap.set('n', '<CR>', function()
+    M._clear_continue_keymap()
     vim.schedule(function()
       require('stone.ui.results').show(events, state,
         function() -- Continue
@@ -278,10 +313,7 @@ function M._on_exercise_complete(events, state, data)
         end
       )
     end)
-  else
-    -- Set up Enter keymap on workspace buffer to advance to next exercise
-    M._set_continue_keymap(events, state, false)
-  end
+  end, { buffer = workspace_buf, nowait = true, desc = 'Stone: show results' })
 end
 
 ---Set a temporary <Enter> keymap on the workspace buffer to advance to next exercise.
@@ -362,6 +394,7 @@ function M.reset(events, state)
   completing = false
   state:set('current.keystrokes', 0)
   state:set('current.hints_revealed', 0)
+  state:set('current.checkpoint_index', 1)
   M._load_exercise(events, state)
 
   local lesson = state:get('current.lesson')

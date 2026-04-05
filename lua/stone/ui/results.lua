@@ -206,18 +206,12 @@ function M.show(events, state, on_continue, on_dashboard, on_quit)
       ['<Down>'] = function() win:focus_next_element() end,
       ['<Up>'] = function() win:focus_prev_element() end,
       ['<CR>'] = function() win:interact_at_cursor() end,
-      C = function()
-        win:close()
-        on_continue()
-      end,
-      D = function()
-        win:close()
-        on_dashboard()
-      end,
-      Q = function()
-        win:close()
-        on_quit()
-      end,
+      C = function() win:close() on_continue() end,
+      c = function() win:close() on_continue() end,
+      D = function() win:close() on_dashboard() end,
+      d = function() win:close() on_dashboard() end,
+      Q = function() win:close() on_quit() end,
+      q = function() win:close() on_quit() end,
     },
   })
   win:enable_element_tracking()

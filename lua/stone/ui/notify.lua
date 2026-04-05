@@ -47,11 +47,10 @@ function M.show_level_up(level, rank)
         { text = '  Rank: ', style = 'label' },
         { text = rank, style = 'stone_title' },
       })
-      cb:blank()
     end,
     width = 30,
-    height = 7,
-    timeout = 3000,
+    height = 8,
+    focus = true,
   })
 end
 
@@ -68,11 +67,10 @@ function M.show_badge(badge_name)
         { text = '  ', style = 'muted' },
         { text = badge_name, style = 'stone_success' },
       })
-      cb:blank()
     end,
     width = 35,
-    height = 6,
-    timeout = 3000,
+    height = 7,
+    focus = true,
   })
 end
 
@@ -101,11 +99,10 @@ function M.show_streak_milestone(days, bonus_xp, badge)
           { text = badge, style = 'stone_success' },
         })
       end
-      cb:blank()
     end,
     width = 30,
-    height = badge and 7 or 6,
-    timeout = 3000,
+    height = (badge and 7 or 6) + 2,
+    focus = true,
   })
 end
 
@@ -124,9 +121,21 @@ function M.show_xp_gained(amount, stars)
   )
 end
 
----Show a timed floating notification using nvim-float.
----@param opts table { title, lines (fn(cb)), width, height, timeout }
+---Show a floating notification using nvim-float.
+---When opts.focus is true, the popup grabs focus and waits for a keypress to dismiss.
+---When opts.timeout is set (and focus is false), auto-closes after the timeout.
+---@param opts table { title, lines (fn(cb)), width, height, timeout?, focus? }
 function M._show_float(opts)
+  -- Defer focused popups so they appear after any pending vim.schedule'd windows
+  -- (e.g., results popup), ensuring they get focus on top.
+  if opts.focus and not opts._deferred then
+    opts._deferred = true
+    vim.defer_fn(function()
+      M._show_float(opts)
+    end, 50)
+    return
+  end
+
   local ok, nf = pcall(require, 'nvim-float')
   if not ok then
     -- Fallback to vim.notify
@@ -137,25 +146,72 @@ function M._show_float(opts)
   local cb = nf.content_builder()
   opts.lines(cb)
 
-  local float = require('nvim-float.window')
-  local win = float.create_styled(cb, {
-    width = opts.width or 35,
-    height = opts.height or 7,
-    border = 'rounded',
-    title = opts.title,
-    title_pos = 'center',
-    zindex = nf.ZINDEX and nf.ZINDEX.OVERLAY or 100,
-  })
+  -- Add dismiss footer for focused popups
+  if opts.focus then
+    cb:blank()
+    cb:separator()
+    cb:muted('  Press any key to close...')
+  end
 
-  -- Auto-close after timeout
-  if win and opts.timeout then
-    vim.fn.timer_start(opts.timeout, function()
-      vim.schedule(function()
-        if win and win.close then
-          pcall(win.close, win)
-        end
+  local float = require('nvim-float.window')
+
+  if opts.focus then
+    -- Remember the window behind us so we can restore focus on dismiss
+    local prev_win = vim.api.nvim_get_current_win()
+
+    -- Focused popup: grab cursor, dismiss on any key
+    local win
+    local function dismiss()
+      if win and win.close then
+        pcall(win.close, win)
+      end
+      -- Restore focus to the window that was active before (e.g., results popup)
+      if prev_win and vim.api.nvim_win_is_valid(prev_win) then
+        pcall(vim.api.nvim_set_current_win, prev_win)
+      end
+    end
+
+    local keymaps = {}
+    -- Map common keys explicitly; catch-all via buffer keymap below
+    local dismiss_keys = {
+      '<CR>', '<Esc>', '<Space>', 'q', 'Q',
+      'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
+      'n', 'o', 'p', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
+    }
+    for _, key in ipairs(dismiss_keys) do
+      keymaps[key] = dismiss
+    end
+
+    win = float.create_styled(cb, {
+      width = opts.width or 35,
+      height = opts.height or 7,
+      border = 'rounded',
+      title = opts.title,
+      title_pos = 'center',
+      zindex = nf.ZINDEX and nf.ZINDEX.OVERLAY or 100,
+      enter = true,
+      keymaps = keymaps,
+    })
+  else
+    -- Timed popup: no focus, auto-close
+    local win = float.create_styled(cb, {
+      width = opts.width or 35,
+      height = opts.height or 7,
+      border = 'rounded',
+      title = opts.title,
+      title_pos = 'center',
+      zindex = nf.ZINDEX and nf.ZINDEX.OVERLAY or 100,
+    })
+
+    if win and opts.timeout then
+      vim.fn.timer_start(opts.timeout, function()
+        vim.schedule(function()
+          if win and win.close then
+            pcall(win.close, win)
+          end
+        end)
       end)
-    end)
+    end
   end
 end
 

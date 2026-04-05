@@ -99,9 +99,8 @@ function M.show(events, state)
         -- Show the dashboard after welcome
         require('stone.ui.dashboard').open(events, state)
       end,
-      ['q'] = function()
-        win:close()
-      end,
+      ['q'] = function() win:close() end,
+      ['Q'] = function() win:close() end,
       ['<Esc>'] = function()
         win:close()
       end,

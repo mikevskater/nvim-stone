@@ -37,6 +37,9 @@ function M.register()
     stone_title = 'StoneTitle',
     stone_progress_filled = 'StoneProgressFilled',
     stone_progress_empty = 'StoneProgressEmpty',
+    stone_hint_target = 'StoneHintTarget',
+    stone_hint_delete = 'StoneHintDelete',
+    stone_hint_change = 'StoneHintChange',
   })
 
   -- Register the actual highlight group definitions
@@ -70,6 +73,9 @@ function M.register()
     StoneTimerCritical = { fg = '#DC143C', bold = true },
     StoneSuccessFlash = { bg = '#1a3a1a' },
     StoneErrorFlash = { bg = '#3a1a1a' },
+    StoneHintTarget = { bg = '#1a2a3a' },
+    StoneHintDelete = { bg = '#3a1a1a', strikethrough = true },
+    StoneHintChange = { bg = '#3a3a1a', underline = true },
   })
 end
 

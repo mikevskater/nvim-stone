@@ -128,10 +128,8 @@ function M.show(state, on_close)
         win:close()
         on_close()
       end,
-      q = function()
-        win:close()
-        on_close()
-      end,
+      q = function() win:close() on_close() end,
+      Q = function() win:close() on_close() end,
       ['<Esc>'] = function()
         win:close()
         on_close()

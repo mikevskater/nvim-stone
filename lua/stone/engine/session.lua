@@ -28,6 +28,12 @@ local secondary_bufs = {}
 ---@type integer[] secondary workspace windows (splits) for multi-buffer exercises
 local secondary_wins = {}
 
+---@type string? temp file path backing the workspace buffer
+local workspace_tmpfile = nil
+
+---@type string[] temp file paths for secondary buffers
+local secondary_tmpfiles = {}
+
 ---@type boolean
 local active = false
 
@@ -69,14 +75,20 @@ function M.open(events, state, config)
 
   -- The initial window becomes the workspace
   workspace_win = initial_win
-  workspace_buf = initial_buf
 
-  -- Set up the workspace buffer as a scratch editing buffer
-  vim.api.nvim_buf_set_option(workspace_buf, 'buftype', '')
+  -- Create a real temp file so :w, :wq, ZZ etc. work without errors
+  workspace_tmpfile = vim.fn.tempname()
+  vim.fn.writefile({ '' }, workspace_tmpfile)
+
+  -- Open the temp file in the workspace window
+  vim.api.nvim_set_current_win(workspace_win)
+  vim.cmd('edit ' .. vim.fn.fnameescape(workspace_tmpfile))
+  workspace_buf = vim.api.nvim_get_current_buf()
+
+  -- Set up the workspace buffer options
   vim.api.nvim_buf_set_option(workspace_buf, 'bufhidden', 'wipe')
   vim.api.nvim_buf_set_option(workspace_buf, 'buflisted', false)
   vim.api.nvim_buf_set_option(workspace_buf, 'swapfile', false)
-  pcall(vim.api.nvim_buf_set_name, workspace_buf, 'stone://workspace/' .. session_id)
 
   -- Configure lesson pane as readonly reference
   vim.api.nvim_buf_set_option(lesson_buf, 'buftype', 'nofile')
@@ -97,6 +109,45 @@ function M.open(events, state, config)
 
   -- Focus the workspace pane
   vim.api.nvim_set_current_win(workspace_win)
+
+  -- Intercept quit commands so they don't close the session.
+  -- :w works naturally (writes to the temp file), but :q/:wq/:q! must be caught.
+  -- We use a CmdlineLeave autocmd to silently absorb quit commands when the
+  -- workspace buffer is focused, since buffer-local user commands cannot start
+  -- with a lowercase letter.
+  vim.api.nvim_create_autocmd('CmdlineLeave', {
+    group = vim.api.nvim_create_augroup('stone_quit_intercept', { clear = true }),
+    callback = function()
+      local cmdtype = vim.fn.getcmdtype()
+      if cmdtype ~= ':' then return end
+
+      local cmd = vim.fn.getcmdline()
+      -- Match q, q!, wq, wq!, x, x! (with optional leading whitespace)
+      if not cmd:match('^%s*[qx]!?$') and not cmd:match('^%s*wq!?$') then
+        return
+      end
+
+      -- Only intercept when the workspace buffer is active
+      local cur_buf = vim.api.nvim_get_current_buf()
+      if cur_buf ~= workspace_buf then return end
+
+      -- Replace the quit command: write if needed, then swallow the quit
+      vim.schedule(function()
+        if cmd:match('w') then
+          pcall(vim.cmd, 'silent! write')
+        end
+      end)
+
+      -- Clear the command line so the original command doesn't execute
+      vim.fn.setcmdline('')
+    end,
+  })
+
+  -- ZZ and ZQ are Normal-mode equivalents — remap on the buffer.
+  vim.keymap.set('n', 'ZZ', function()
+    pcall(vim.cmd, 'silent! write')
+  end, { buffer = workspace_buf, desc = 'Stone: intercept ZZ' })
+  vim.keymap.set('n', 'ZQ', '<Nop>', { buffer = workspace_buf, desc = 'Stone: intercept ZQ' })
 
   -- Disable mouse in workspace — forces keyboard-only interaction
   local mouse_maps = {
@@ -151,6 +202,23 @@ function M._register_autocmds(events, state)
     end,
   })
 
+  -- Bounce focus back to workspace if the lesson pane gains focus
+  if lesson_buf then
+    vim.api.nvim_create_autocmd('BufEnter', {
+      group = augroup,
+      buffer = lesson_buf,
+      callback = function()
+        if workspace_win and vim.api.nvim_win_is_valid(workspace_win) then
+          vim.schedule(function()
+            if workspace_win and vim.api.nvim_win_is_valid(workspace_win) then
+              pcall(vim.api.nvim_set_current_win, workspace_win)
+            end
+          end)
+        end
+      end,
+    })
+  end
+
   -- Clean up if the session tab is closed externally
   vim.api.nvim_create_autocmd('TabClosed', {
     group = augroup,
@@ -177,19 +245,20 @@ function M.create_secondary_buffers(events, state, buffers, layout)
   local session_id = vim.loop.hrtime()
 
   for i, buf_def in ipairs(buffers) do
-    local buf = vim.api.nvim_create_buf(true, true) -- listed, scratch
-    local name = buf_def.name or string.format('secondary_%d', i)
-    pcall(vim.api.nvim_buf_set_name, buf, 'stone://workspace/' .. session_id .. '/' .. name)
-
-    -- Set content
+    -- Create a real temp file so :w works in secondary buffers too
+    local tmpfile = vim.fn.tempname()
     local lines = buf_def.content or { '' }
     if type(lines) == 'string' then
       lines = vim.split(lines, '\n', { plain = true })
     end
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.fn.writefile(lines, tmpfile)
+    table.insert(secondary_tmpfiles, tmpfile)
+
+    -- Open the temp file to get a real-file-backed buffer
+    local buf = vim.fn.bufadd(tmpfile)
+    vim.fn.bufload(buf)
 
     -- Buffer options
-    vim.api.nvim_buf_set_option(buf, 'buftype', '')
     vim.api.nvim_buf_set_option(buf, 'bufhidden', 'wipe')
     vim.api.nvim_buf_set_option(buf, 'swapfile', false)
     if buf_def.filetype then
@@ -303,6 +372,7 @@ function M._cleanup(events)
     pcall(vim.api.nvim_del_augroup_by_id, augroup)
     augroup = nil
   end
+  pcall(vim.api.nvim_del_augroup_by_name, 'stone_quit_intercept')
 
   -- Clean up secondary buffers/windows
   for _, win in ipairs(secondary_wins) do
@@ -317,6 +387,16 @@ function M._cleanup(events)
   end
   secondary_bufs = {}
   secondary_wins = {}
+
+  -- Remove temp files
+  if workspace_tmpfile then
+    pcall(vim.fn.delete, workspace_tmpfile)
+    workspace_tmpfile = nil
+  end
+  for _, tmpfile in ipairs(secondary_tmpfiles) do
+    pcall(vim.fn.delete, tmpfile)
+  end
+  secondary_tmpfiles = {}
 
   lesson_buf = nil
   lesson_win = nil
