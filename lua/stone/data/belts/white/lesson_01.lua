@@ -1,6 +1,20 @@
 -- stone/data/belts/white/lesson_01.lua
 -- Lesson 1.1: The Two Worlds — Normal mode vs Insert mode
 
+local C = {
+  empty = { '' },
+  greeting = { 'Hello, world!' },
+  lua_hello = {
+    'local msg = "Hello"',
+    'print(msg)',
+  },
+  shopping = {
+    'milk',
+    'eggs',
+    'bread',
+  },
+}
+
 return {
   id = '1.1',
   belt = 1,
@@ -25,48 +39,113 @@ return {
   },
 
   exercises = {
+    -- Exercise 1: Type "Hello" on an empty line
+    -- Keystrokes: i H e l l o <Esc> = 7
     {
-      instruction = 'You are in Normal mode. Press `i` to enter Insert mode, then type "Hello" (without quotes) at the beginning of line 1.',
-      initial_content = { '' },
+      instruction = 'You are in Normal mode. Press `i` to enter Insert mode, '
+        .. 'then type "Hello" (without quotes), then press `Esc` to return to Normal mode.',
+      initial_content = C.empty,
       initial_cursor = { 1, 0 },
-      par = 6,
+      par = 7,
       hints = {
         'Press `i` to enter Insert mode — the cursor should not move.',
-        'Now type the word Hello.',
-        'Optimal: `iHello`',
+        'Now type the five letters: H e l l o',
+        'Optimal: `iHello<Esc>`',
       },
       validation = {
         { type = 'buffer_match', expected = { 'Hello' } },
       },
       filetype = 'text',
     },
+    -- Exercise 2: Fix "wrld" -> "world"
+    -- Cursor is on 'l' (col 8). Press i to insert before 'l', type 'o', press Esc = 3
     {
-      instruction = 'The buffer contains a sentence with a typo. Enter Insert mode with `i`, fix the word "wrld" to "world", then press `Esc` to return to Normal mode.',
+      instruction = 'The buffer contains a sentence with a typo. The cursor is on the "r" in "wrld". '
+        .. 'Enter Insert mode with `i`, type the missing letter "o" before it, then press `Esc`.',
       initial_content = { 'Hello, wrld!' },
       initial_cursor = { 1, 8 },
-      par = 9,
+      par = 3,
       hints = {
-        'Your cursor is on the "l" in "wrld". Press `i` to insert before the cursor.',
-        'Type "o" to insert the missing letter, then press `Esc`.',
+        'The cursor is on "r" — pressing `i` lets you insert before it.',
+        'Type "o" to fix the spelling, then press `Esc` to return to Normal mode.',
         'Optimal: `io<Esc>`',
       },
       validation = {
-        { type = 'buffer_match', expected = { 'Hello, world!' } },
+        { type = 'buffer_match', expected = C.greeting },
       },
       filetype = 'text',
     },
+    -- Exercise 3: Type "vim is powerful" then Esc
+    -- Keystrokes: i + 14 chars ("vim is powerful") + Esc = 16
     {
-      instruction = 'Practice switching modes: enter Insert mode, type "vim is powerful", then return to Normal mode. The cursor should end up on the last character you typed.',
-      initial_content = { '' },
+      instruction = 'Practice switching modes: enter Insert mode, type "vim is powerful", '
+        .. 'then return to Normal mode with `Esc`.',
+      initial_content = C.empty,
       initial_cursor = { 1, 0 },
       par = 16,
       hints = {
         'Press `i` to enter Insert mode.',
-        'Type: vim is powerful',
-        'Press `Esc` to go back to Normal mode.',
+        'Type: vim is powerful (14 characters including spaces).',
+        'Optimal: `ivim is powerful<Esc>`',
       },
       validation = {
         { type = 'buffer_match', expected = { 'vim is powerful' } },
+      },
+      filetype = 'text',
+    },
+    -- Exercise 4: Insert "butter" on line 2
+    -- Cursor on line 2, col 0. Keystrokes: i b u t t e r Esc = 8
+    {
+      instruction = 'Your cursor is on the empty line 2. Enter Insert mode and type "butter", '
+        .. 'then press `Esc` to return to Normal mode.',
+      initial_content = { 'milk', '', 'bread' },
+      initial_cursor = { 2, 0 },
+      par = 8,
+      hints = {
+        'The cursor is already on line 2 — just press `i` to start inserting.',
+        'Type "butter" (6 characters), then press `Esc`.',
+        'Optimal: `ibutter<Esc>`',
+      },
+      validation = {
+        { type = 'buffer_match', expected = { 'milk', 'butter', 'bread' } },
+      },
+      filetype = 'text',
+    },
+    -- Exercise 5: Fix "Hllo" -> "Hello"
+    -- Cursor on 'H' (col 0). Need to insert 'e' after 'H'. Move right with l to col 1,
+    -- then i, type 'e', Esc. That's l i e Esc = 4. Or: cursor at col 1, i e Esc = 3.
+    -- Let's put cursor at col 1 (on the first 'l'), press i, type 'e', Esc = 3.
+    {
+      instruction = 'The buffer says "Hllo, Vim!" — the "e" is missing. Your cursor is on '
+        .. 'the first "l". Press `i` to insert before the cursor, type "e", then press `Esc`.',
+      initial_content = { 'Hllo, Vim!' },
+      initial_cursor = { 1, 1 },
+      par = 3,
+      hints = {
+        'The cursor is on the "l" — pressing `i` will let you type before it.',
+        'Type "e" to spell "Hello", then press `Esc`.',
+        'Optimal: `ie<Esc>`',
+      },
+      validation = {
+        { type = 'buffer_match', expected = { 'Hello, Vim!' } },
+      },
+      filetype = 'text',
+    },
+    -- Exercise 6: Type "I love Neovim" then Esc
+    -- Keystrokes: i + 13 chars ("I love Neovim") + Esc = 15
+    {
+      instruction = 'Enter Insert mode, type "I love Neovim", then press `Esc` to return '
+        .. 'to Normal mode. The key thing is always returning to Normal mode when done.',
+      initial_content = C.empty,
+      initial_cursor = { 1, 0 },
+      par = 15,
+      hints = {
+        'Press `i` first to enter Insert mode.',
+        'Type "I love Neovim" — remember the capital I and N.',
+        'Optimal: `iI love Neovim<Esc>`',
+      },
+      validation = {
+        { type = 'buffer_match', expected = { 'I love Neovim' } },
       },
       filetype = 'text',
     },
@@ -78,10 +157,12 @@ return {
   summary = {
     text = 'You now know the most fundamental concept in Vim: there are two worlds. '
       .. 'Normal mode is your home base — you will always return here. '
-      .. 'Insert mode is where you type, but you visit it briefly and leave.',
+      .. 'Insert mode is where you type, but you visit it briefly and leave. '
+      .. 'Every time you finish typing, press `Esc` to come back to Normal mode.',
     key_takeaways = {
-      '`i` enters Insert mode, `Esc` returns to Normal mode',
-      'Normal mode is the default — always come back to it',
+      '`i` enters Insert mode before the cursor',
+      '`Esc` returns to Normal mode — always come back',
+      'Normal mode is the default state of Vim',
     },
     next_lesson = '1.2',
   },
