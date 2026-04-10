@@ -57,6 +57,31 @@ return {
         'The net result is the same as `dd` alone — the exercise teaches the undo/redo cycle.',
         'Optimal: `dd` `u` `<C-r>` — 4 keystrokes (dd counts as 2, u as 1, Ctrl-r as 1).',
       },
+      checkpoints = {
+        -- After dd: line removed
+        { validation = {
+          { type = 'buffer_match', expected = {
+            'function validate(input)',
+            '  if input == nil then',
+            '    return false',
+            '  end',
+            '  return true',
+            'end',
+          } },
+        } },
+        -- After u: line restored
+        { validation = {
+          { type = 'buffer_match', expected = {
+            'function validate(input)',
+            '  if input == nil then',
+            '  return nil',
+            '    return false',
+            '  end',
+            '  return true',
+            'end',
+          } },
+        } },
+      },
       validation = {
         { type = 'buffer_match', expected = {
           'function validate(input)',
@@ -85,6 +110,24 @@ return {
         'Use `cw` to change `width` to `w`, press `<Esc>`, then `u` to undo.',
         'Now the cursor is back on `width`. Use `cw` again and type `size` instead.',
         'Optimal: `cw` `w` `<Esc>` `u` `cw` `size` `<Esc>` (12 keystrokes).',
+      },
+      checkpoints = {
+        -- After first cw: width changed to w
+        { validation = {
+          { type = 'buffer_match', expected = {
+            'local w = 800',
+            'local height = 600',
+            'local depth = 100',
+          } },
+        } },
+        -- After u: restored to original
+        { validation = {
+          { type = 'buffer_match', expected = {
+            'local width = 800',
+            'local height = 600',
+            'local depth = 100',
+          } },
+        } },
       },
       validation = {
         { type = 'buffer_match', expected = {

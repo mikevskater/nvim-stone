@@ -113,7 +113,7 @@ return {
       initial_content = {
         'local msg = "This is an unnecessary error message"',
       },
-      initial_cursor = { 1, 31 },
+      initial_cursor = { 1, 35 },
       par = 2,
       hints = {
         '`db` deletes backward to the start of the previous word.',
