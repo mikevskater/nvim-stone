@@ -13,17 +13,25 @@ local completing = false
 ---@type integer? keymap buffer for Enter-to-continue
 local continue_buf = nil
 
----Start a lesson.
+---Start a lesson, optionally resuming from saved progress.
 ---@param lesson table lesson definition
 ---@param events EventBus
 ---@param state State
-function M.start(lesson, events, state)
+---@param resume_state? table { exercise_index: integer, total_keystrokes: integer, hints_revealed: integer, elapsed_seconds: number }
+function M.start(lesson, events, state, resume_state)
   completing = false
   state:set('current.lesson', lesson)
   state:set('current.keystrokes', 0)
-  state:set('current.total_keystrokes', 0)
   state:set('current.hints_revealed', 0)
-  state:set('current.elapsed_seconds', 0)
+
+  -- Restore accumulated stats from a previous session, or start fresh
+  if resume_state then
+    state:set('current.total_keystrokes', resume_state.total_keystrokes or 0)
+    state:set('current.elapsed_seconds', resume_state.elapsed_seconds or 0)
+  else
+    state:set('current.total_keystrokes', 0)
+    state:set('current.elapsed_seconds', 0)
+  end
 
   -- Subscribe to exercise completion
   if unsub_complete then
@@ -33,15 +41,18 @@ function M.start(lesson, events, state)
     M._on_exercise_complete(events, state, data)
   end)
 
+  -- Determine which exercise to start on
+  local start_index = (resume_state and resume_state.exercise_index) or 1
+
   -- Show intro phase if lesson has intro content
   if lesson.intro and lesson.intro.text then
     -- Don't set exercise_index yet — the checker guards on it being nil,
     -- so no validation runs during the intro phase.
     state:set('current.exercise_index', nil)
-    M._show_intro(events, state, lesson)
+    M._show_intro(events, state, lesson, start_index)
   else
     -- No intro — set exercise index and start immediately
-    state:set('current.exercise_index', 1)
+    state:set('current.exercise_index', start_index)
     M._start_tracking(events, state)
     M._load_exercise(events, state)
   end
@@ -53,20 +64,38 @@ end
 ---@param events EventBus
 ---@param state State
 ---@param lesson table
-function M._show_intro(events, state, lesson)
-  -- Render intro in lesson pane
-  require('stone.ui.lesson_pane').render_intro(state, lesson)
+---@param start_index integer exercise index to start on (1 for fresh, >1 for resume)
+function M._show_intro(events, state, lesson, start_index)
+  -- Render intro in lesson pane (with resume progress if applicable)
+  require('stone.ui.lesson_pane').render_intro(state, lesson, start_index)
 
   -- Set workspace to a clean state with intro message
   local workspace_buf = state:get('session.workspace_buf')
   if workspace_buf and vim.api.nvim_buf_is_valid(workspace_buf) then
-    vim.api.nvim_buf_set_lines(workspace_buf, 0, -1, false, {
-      '',
-      '  Read the introduction on the right pane.',
-      '',
-      '  Press <Enter> when ready to begin.',
-      '',
-    })
+    -- Ensure buffer is modifiable (may have been locked by a previous intro)
+    vim.api.nvim_buf_set_option(workspace_buf, 'modifiable', true)
+    local resuming = start_index > 1
+    local lines
+    if resuming then
+      lines = {
+        '',
+        string.format('  Resuming exercise %d of %d.', start_index, #lesson.exercises),
+        '',
+        '  Read the introduction on the right pane.',
+        '',
+        '  Press <Enter> when ready to continue.',
+        '',
+      }
+    else
+      lines = {
+        '',
+        '  Read the introduction on the right pane.',
+        '',
+        '  Press <Enter> when ready to begin.',
+        '',
+      }
+    end
+    vim.api.nvim_buf_set_lines(workspace_buf, 0, -1, false, lines)
     vim.api.nvim_buf_set_option(workspace_buf, 'filetype', 'markdown')
     vim.api.nvim_buf_set_option(workspace_buf, 'modifiable', false)
   end
@@ -77,20 +106,21 @@ function M._show_intro(events, state, lesson)
     if demo_ok then
       demo.play(events, state, lesson.intro.demo, function()
         -- After demo, set up Enter keymap to start exercises
-        M._set_intro_continue_keymap(events, state)
+        M._set_intro_continue_keymap(events, state, start_index)
       end)
       return
     end
   end
 
   -- No demo — just set up Enter keymap
-  M._set_intro_continue_keymap(events, state)
+  M._set_intro_continue_keymap(events, state, start_index)
 end
 
----Set a temporary <Enter> keymap to transition from intro to first exercise.
+---Set a temporary <Enter> keymap to transition from intro to exercises.
 ---@param events EventBus
 ---@param state State
-function M._set_intro_continue_keymap(events, state)
+---@param start_index integer exercise index to begin on
+function M._set_intro_continue_keymap(events, state, start_index)
   local workspace_buf = state:get('session.workspace_buf')
   if not workspace_buf or not vim.api.nvim_buf_is_valid(workspace_buf) then
     return
@@ -105,7 +135,7 @@ function M._set_intro_continue_keymap(events, state)
       vim.api.nvim_buf_set_option(workspace_buf, 'modifiable', true)
     end
     -- Set exercise index now that exercises are actually beginning
-    state:set('current.exercise_index', 1)
+    state:set('current.exercise_index', start_index)
     -- Start input capture and timer now that exercises are beginning
     M._start_tracking(events, state)
     M._load_exercise(events, state)

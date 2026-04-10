@@ -88,7 +88,8 @@ end
 ---Render the lesson intro phase (concept explanation before exercises begin).
 ---@param state State
 ---@param lesson table lesson definition
-function M.render_intro(state, lesson)
+---@param resume_index? integer exercise index to resume from (nil or 1 = fresh start)
+function M.render_intro(state, lesson, resume_index)
   local bufnr = get_lesson_buf(state)
   if not bufnr then
     return
@@ -99,10 +100,30 @@ function M.render_intro(state, lesson)
     return
   end
 
+  local resuming = resume_index and resume_index > 1
+
   local nf = require('nvim-float')
   local cb = nf.content_builder()
 
   render_header(cb, state, lesson)
+
+  -- Resume banner
+  if resuming then
+    cb:separator()
+    cb:blank()
+    cb:styled('  RESUMING LESSON', 'stone_success')
+    cb:blank()
+    cb:spans({
+      { text = string.format('  Picking up at exercise %d of %d', resume_index, #lesson.exercises), style = 'muted' },
+    })
+    cb:blank()
+
+    -- Progress bar
+    local bar_spans = build_progress_bar(resume_index - 1, #lesson.exercises, 25)
+    table.insert(bar_spans, 1, { text = '  ', style = 'muted' })
+    cb:spans(bar_spans)
+    cb:blank()
+  end
 
   -- Introduction section
   cb:separator()
@@ -166,10 +187,14 @@ function M.render_intro(state, lesson)
   })
   cb:blank()
 
-  -- Prompt to begin
+  -- Prompt to begin/continue
   cb:separator()
   cb:blank()
-  cb:styled('  Press <Enter> to begin exercises...', 'stone_objective')
+  if resuming then
+    cb:styled('  Press <Enter> to continue...', 'stone_objective')
+  else
+    cb:styled('  Press <Enter> to begin exercises...', 'stone_objective')
+  end
   cb:blank()
 
   render_cb(bufnr, cb)

@@ -79,9 +79,10 @@ function M.dashboard()
   require('stone.ui.dashboard').open(events, state)
 end
 
----Start a specific lesson.
+---Start a specific lesson, optionally resuming from saved exercise progress.
 ---@param lesson_id string?
-function M.start(lesson_id)
+---@param resume_state? table saved exercise progress from a previous session
+function M.start(lesson_id, resume_state)
   M._ensure_setup()
 
   -- Find lesson from registry
@@ -114,7 +115,7 @@ function M.start(lesson_id)
   end
 
   -- Start the lesson runner (it will start input/timer when exercises begin)
-  require('stone.engine.runner').start(lesson, events, state)
+  require('stone.engine.runner').start(lesson, events, state, resume_state)
 end
 
 ---Reveal the next hint tier.

@@ -122,16 +122,26 @@ function M.open(events, state)
           local lp = lesson_progress[lesson.id]
           local star_filled = ''
           local star_empty = ''
+          local ex_total = #lesson.exercises
+          local ex_done = 0
 
           if lp then
             star_filled, star_empty = star_strings(lp.stars or 0)
+            ex_done = ex_total
           else
             star_filled = '   '
             star_empty = ''
+            -- Check if this is the in-progress lesson
+            local resume = progress.current_lesson_state
+            if progress.current_lesson_id == lesson.id and resume then
+              ex_done = (resume.exercise_index or 1) - 1
+            end
           end
 
+          local ex_label = string.format('(%d/%d)', ex_done, ex_total)
+
           cb:spans({ cb:action(
-            string.format('      %s %s%s %s', lp and '●' or '○', star_filled, star_empty, lesson.title or lesson.id),
+            string.format('      %s %s%s %s %s', lp and '●' or '○', star_filled, star_empty, lesson.title or lesson.id, ex_label),
             {
               name = 'lesson_' .. lesson.id,
               on_interact = function()
@@ -173,8 +183,18 @@ function M.open(events, state)
           ['<Down>'] = function() win:focus_next_element() end,
           ['<Up>'] = function() win:focus_prev_element() end,
           ['<CR>'] = function() win:interact_at_cursor() end,
-          q = function() if win then win:close() end end,
-          Q = function() if win then win:close() end end,
+          q = function()
+            if win then win:close() end
+            vim.schedule(function()
+              require('stone.ui.dashboard').open(events, state)
+            end)
+          end,
+          Q = function()
+            if win then win:close() end
+            vim.schedule(function()
+              require('stone.ui.dashboard').open(events, state)
+            end)
+          end,
         },
       })
       -- Enable element tracking for hover highlighting

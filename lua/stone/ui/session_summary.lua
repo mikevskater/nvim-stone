@@ -117,7 +117,8 @@ function M.show(state, on_close)
   cb:muted('  Press any key to close...')
   cb:blank()
 
-  local win = float.create_styled(cb, {
+  local win
+  win = float.create_styled(cb, {
     width = 46,
     height = 28,
     border = 'rounded',

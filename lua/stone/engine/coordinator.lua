@@ -22,10 +22,25 @@ function M.init(events, state)
   local store = require('stone.data.store')
   local date = require('stone.lib.date')
 
-  -- Wire: dashboard:continue → find next lesson → start it
+  -- Wire: dashboard:continue → resume last lesson or find next incomplete
   table.insert(unsubs, events:on('dashboard:continue', function()
     local registry = require('stone.data.registry')
     local progress = state:get('progress') or {}
+
+    -- Resume the last-opened lesson if it exists and hasn't been completed
+    local last_id = progress.current_lesson_id
+    if last_id then
+      local last_lesson = registry.get(last_id)
+      if last_lesson then
+        local lesson_progress = progress.lessons or {}
+        if not lesson_progress[last_id] then
+          require('stone').start(last_id, progress.current_lesson_state)
+          return
+        end
+      end
+    end
+
+    -- Fall back to the first incomplete lesson
     local next_lesson = registry.get_next_incomplete(progress)
     if next_lesson then
       require('stone').start(next_lesson.id)
@@ -64,8 +79,23 @@ function M.init(events, state)
     require('stone.ui.stats_view').open(events, state)
   end))
 
-  -- Wire: lesson:start → initialize session tracking on first lesson
-  table.insert(unsubs, events:on('lesson:start', function()
+  -- Wire: lesson:start → persist current lesson + initialize session tracking
+  table.insert(unsubs, events:on('lesson:start', function(data)
+    -- Save current lesson ID to progress so "Continue" resumes here
+    if data and data.lesson and data.lesson.id then
+      local is_synthetic = data.lesson.is_drill or data.lesson.is_daily
+      if not is_synthetic then
+        local progress = state:get('progress') or {}
+        progress.current_lesson_id = data.lesson.id
+        -- Clear exercise state — it will be rebuilt as exercises complete.
+        -- If this is a resume, the runner already restored accumulated stats
+        -- from the saved state before emitting lesson:start.
+        progress.current_lesson_state = nil
+        state:set('progress', progress)
+        store.save(progress)
+      end
+    end
+
     if not state:get('session.tracking_started') then
       state:set('session.tracking_started', true)
       state:set('session.xp_earned', 0)
@@ -73,6 +103,36 @@ function M.init(events, state)
       state:set('session.badges_earned', {})
       state:set('session.best_stars', 0)
     end
+  end))
+
+  -- Wire: exercise:complete → persist mid-lesson progress for resume
+  table.insert(unsubs, events:on('exercise:complete', function(data)
+    local lesson = state:get('current.lesson')
+    if not lesson then
+      return
+    end
+    local is_synthetic = lesson.is_drill or lesson.is_daily
+    if is_synthetic then
+      return
+    end
+
+    local exercise_index = state:get('current.exercise_index') or 1
+    local is_last = exercise_index >= #lesson.exercises
+    if is_last then
+      -- lesson:complete will clear this
+      return
+    end
+
+    -- Save progress so the next exercise can be resumed
+    local progress = state:get('progress') or {}
+    progress.current_lesson_state = {
+      exercise_index = exercise_index + 1,
+      total_keystrokes = state:get('current.total_keystrokes') or 0,
+      hints_revealed = state:get('current.hints_revealed') or 0,
+      elapsed_seconds = state:get('current.elapsed_seconds') or 0,
+    }
+    state:set('progress', progress)
+    store.save(progress)
   end))
 
   -- Wire: key:pressed → live workspace status update
@@ -301,6 +361,10 @@ function M.init(events, state)
       progress.daily = daily_mod.record_completion(progress.daily)
       state:set('daily.active', false)
     end
+
+    -- Clear current lesson marker and exercise state now that it's completed
+    progress.current_lesson_id = nil
+    progress.current_lesson_state = nil
 
     -- Persist
     state:set('progress', progress)

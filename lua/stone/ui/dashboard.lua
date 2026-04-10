@@ -75,10 +75,21 @@ local function get_recent_lessons(progress)
 end
 
 ---Get the next lesson info for "Continue" display.
+---Prefers the last-opened lesson if it hasn't been completed yet.
 ---@param progress table
 ---@return table? lesson
 local function get_continue_lesson(progress)
   local registry = require('stone.data.registry')
+  local last_id = progress.current_lesson_id
+  if last_id then
+    local last_lesson = registry.get(last_id)
+    if last_lesson then
+      local lesson_progress = progress.lessons or {}
+      if not lesson_progress[last_id] then
+        return last_lesson
+      end
+    end
+  end
   return registry.get_next_incomplete(progress)
 end
 
@@ -136,7 +147,17 @@ function M.open(events, state)
   local next_lesson = get_continue_lesson(progress)
   local continue_label = '  [C]  Continue Learning'
   if next_lesson then
-    continue_label = string.format('  [C]  Continue Learning  ->  %s', next_lesson.title or next_lesson.id)
+    local resume = progress.current_lesson_state
+    if resume and resume.exercise_index and resume.exercise_index > 1 then
+      continue_label = string.format(
+        '  [C]  Continue  ->  %s (ex %d/%d)',
+        next_lesson.title or next_lesson.id,
+        resume.exercise_index,
+        #next_lesson.exercises
+      )
+    else
+      continue_label = string.format('  [C]  Continue Learning  ->  %s', next_lesson.title or next_lesson.id)
+    end
   end
 
   -- Menu actions
