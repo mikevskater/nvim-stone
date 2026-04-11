@@ -1,13 +1,48 @@
 -- stone/data/belts/yellow/lesson_04.lua
 -- Lesson 2.4: Replace Characters — r R (replace mode)
 
+local C = {
+  js_const = {
+    'const MAX_COUNT = 1O0;',
+    'const MIN_COUNT = 10;',
+  },
+  py_operator = {
+    'total = price + tax - discount',
+    'final = total * 1.1',
+  },
+  lua_bool = {
+    'local is_enabled = treu',
+    'local is_visible = false',
+  },
+  go_char = {
+    'func main() {',
+    '  fnt.Println("Hello, world!")',
+    '  fnt.Println("Goodbye!")',
+    '}',
+  },
+  log_level = {
+    '[2024-01-15 09:23:41] WARN  Connection timeout after 30s',
+    '[2024-01-15 09:23:42] ERROR Failed to reconnect',
+  },
+  sql_keyword = {
+    'SELCET id, name, email',
+    'FROM users',
+    'WHERE active = true;',
+  },
+  ts_imports = {
+    'import { useState } from "react";',
+    'import { useEffact } from "react";',
+    'import { useMeno } from "react";',
+  },
+}
+
 return {
   id = '2.4',
   belt = 2,
   lesson = 4,
   title = 'Replace Characters',
   belt_name = 'yellow',
-  estimated_minutes = 3,
+  estimated_minutes = 4,
   concepts = { 'replace-char', 'replace-mode' },
 
   intro = {
@@ -25,39 +60,95 @@ return {
   },
 
   exercises = {
+    -- 1. r — fix single char (simple)
     {
-      instruction = 'The variable name has a typo: "qurey" should be "query". Your cursor is on the "r" that should be an "e". Move to the "e" that should be an "r" and fix both characters using `r`.',
-      initial_content = {
-        'const qurey = db.prepare("SELECT * FROM users");',
-        'const results = qurey.all();',
-      },
-      initial_cursor = { 1, 8 },
-      par = 4,
+      instruction = 'Fix the typo on line 2: "fnt" should be "fmt". Your cursor is on the "n". '
+        .. 'Use `r` to replace it with "m".',
+      initial_content = C.go_char,
+      -- '  fnt.Println("Hello, world!")'
+      --  f(2)n(3)t(4)
+      initial_cursor = { 2, 3 },
+      par = 2,
       hints = {
-        'Your cursor is on "e" at position 8. Press `re` to replace... wait, you need to swap "re" and "ey".',
-        'The letters "r" and "e" are swapped: "qurey" -> "query". Fix "r" at col 7 to "e", and "e" at col 8 to "r".',
-        'Optimal: `hre` to fix the first, then `lrr` to fix the second — but `hrelrr` is 6 keys. With cursor on col 8: `rrlhre` is also an option.',
+        '`r` followed by a character replaces the character under the cursor.',
+        'Press `rm` to change "n" to "m", making "fnt" become "fmt".',
+        'Optimal: `rm`',
       },
       validation = {
         { type = 'buffer_match', expected = {
-          'const query = db.prepare("SELECT * FROM users");',
-          'const results = qurey.all();',
+          'func main() {',
+          '  fmt.Println("Hello, world!")',
+          '  fnt.Println("Goodbye!")',
+          '}',
+        } },
+      },
+      filetype = 'go',
+    },
+    -- 2. r — fix operator (different context)
+    {
+      instruction = 'The formula uses `+` but should use `-` for the tax. Your cursor is on the `+` sign. '
+        .. 'Use `r` to replace it with `-`.',
+      initial_content = C.py_operator,
+      -- 'total = price + tax - discount'
+      --  +(14)
+      initial_cursor = { 1, 14 },
+      par = 2,
+      hints = {
+        '`r` replaces exactly one character without entering Insert mode.',
+        'Press `r-` to change `+` to `-`.',
+        'Optimal: `r-`',
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          'total = price - tax - discount',
+          'final = total * 1.1',
+        } },
+      },
+      filetype = 'python',
+    },
+    -- 3. r — fix typo'd digit (reinforce)
+    {
+      instruction = 'Line 1 has a typo: "1O0" uses a capital letter O instead of a zero. '
+        .. 'Your cursor is on the "O". Use `r0` to replace it with "0".',
+      initial_content = C.js_const,
+      -- 'const MAX_COUNT = 1O0;'
+      --  1(18)O(19)0(20)
+      initial_cursor = { 1, 19 },
+      par = 2,
+      hints = {
+        '`r` replaces the character under the cursor.',
+        'Press `r0` to change the letter "O" to the digit "0".',
+        'Optimal: `r0`',
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          'const MAX_COUNT = 100;',
+          'const MIN_COUNT = 10;',
         } },
       },
       filetype = 'javascript',
     },
+    -- 4. r + navigate + r — fix two chars with checkpoint
     {
-      instruction = 'Fix the boolean value: "treu" should be "true". Your cursor is on the "e" (column 19). Use `r` to fix the "e" to "u", then move right and fix the "u" to "e".',
-      initial_content = {
-        'local is_enabled = treu',
-        'local is_visible = false',
-      },
-      initial_cursor = { 1, 19 },
+      instruction = 'Fix "treu" to "true" — two characters are swapped. Your cursor is on the "e" at column 21. '
+        .. 'First `ru` to fix the "e" to "u", then move right and `re` to fix "u" to "e".',
+      initial_content = C.lua_bool,
+      -- 'local is_enabled = treu'
+      --  t(19)r(20)e(21)u(22)
+      initial_cursor = { 1, 21 },
       par = 4,
       hints = {
-        'Press `ru` to change "e" to "u" at the cursor position.',
-        'Then press `l` to move right to the "u", and press `re` to change it to "e".',
+        'Press `ru` to change "e" to "u" at column 21.',
+        'Then `l` to move right to the "u" at column 22, then `re` to change it to "e".',
         'Optimal: `rulre`',
+      },
+      checkpoints = {
+        { validation = {
+          { type = 'buffer_match', expected = {
+            'local is_enabled = truu',
+            'local is_visible = false',
+          } },
+        } },
       },
       validation = {
         { type = 'buffer_match', expected = {
@@ -67,18 +158,19 @@ return {
       },
       filetype = 'lua',
     },
+    -- 5. R — replace mode (simple)
     {
-      instruction = 'Use Replace mode (`R`) to overwrite "WARN" with "INFO" in the log level. Your cursor is on the "W" of "WARN".',
-      initial_content = {
-        '[2024-01-15 09:23:41] WARN  Connection timeout after 30s',
-        '[2024-01-15 09:23:42] ERROR Failed to reconnect',
-      },
+      instruction = 'Overwrite "WARN" with "INFO" in the log level. Your cursor is on the "W" of "WARN". '
+        .. 'Use `R` to enter Replace mode and type "INFO".',
+      initial_content = C.log_level,
+      -- '[2024-01-15 09:23:41] WARN  Connection timeout after 30s'
+      --  W(22)
       initial_cursor = { 1, 22 },
       par = 6,
       hints = {
-        'Press `R` to enter Replace mode — the cursor changes to show overwrite mode.',
-        'Type "INFO" and each character overwrites the one under the cursor.',
-        'Press `Esc` when done. Optimal: `RINFO<Esc>`',
+        '`R` enters Replace mode — each character you type overwrites the one under the cursor.',
+        'Type "INFO" and each letter replaces W, A, R, N. Press Escape when done.',
+        'Optimal: `RINFO<Esc>`',
       },
       validation = {
         { type = 'buffer_match', expected = {
@@ -87,6 +179,60 @@ return {
         } },
       },
       filetype = 'text',
+    },
+    -- 6. R — replace mode (reinforce)
+    {
+      instruction = 'Fix the SQL keyword "SELCET" to "SELECT". Your cursor is on the "S" of "SELCET". '
+        .. 'Use `R` to overwrite the entire word.',
+      initial_content = C.sql_keyword,
+      initial_cursor = { 1, 0 },
+      par = 8,
+      hints = {
+        '`R` enters Replace mode. Type "SELECT" to overwrite "SELCET".',
+        'Each character replaces the one under the cursor as you type.',
+        'Optimal: `RSELECT<Esc>`',
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          'SELECT id, name, email',
+          'FROM users',
+          'WHERE active = true;',
+        } },
+      },
+      filetype = 'sql',
+    },
+    -- 7. Multiple r fixes across lines with checkpoint
+    {
+      instruction = 'Fix two single-character typos in the imports. Line 2 has "useEffact" '
+        .. '(should be "useEffect" — the "a" should be "e") and line 3 has "useMeno" '
+        .. '(should be "useMemo" — the "n" should be "m"). Your cursor is on the "a" in "useEffact".',
+      initial_content = C.ts_imports,
+      -- 'import { useEffact } from "react";'
+      --  i(0)m(1)p(2)o(3)r(4)t(5) (6){(7) (8)u(9)s(10)e(11)E(12)f(13)f(14)a(15)c(16)t(17)
+      initial_cursor = { 2, 15 },
+      par = 6,
+      hints = {
+        'Press `re` to replace the "a" with "e" on line 2.',
+        'Then `j` to move to line 3 (lands on "o"), `h` to back up to the "n", and `rm` to replace it.',
+        'Optimal: `rejhrm`',
+      },
+      checkpoints = {
+        { validation = {
+          { type = 'buffer_match', expected = {
+            'import { useState } from "react";',
+            'import { useEffect } from "react";',
+            'import { useMeno } from "react";',
+          } },
+        } },
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          'import { useState } from "react";',
+          'import { useEffect } from "react";',
+          'import { useMemo } from "react";',
+        } },
+      },
+      filetype = 'typescript',
     },
   },
 

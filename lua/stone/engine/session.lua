@@ -29,10 +29,8 @@ local secondary_bufs = {}
 local secondary_wins = {}
 
 ---@type string? temp file path backing the workspace buffer
-local workspace_tmpfile = nil
 
 ---@type string[] temp file paths for secondary buffers
-local secondary_tmpfiles = {}
 
 ---@type boolean
 local active = false
@@ -76,19 +74,28 @@ function M.open(events, state, config)
   -- The initial window becomes the workspace
   workspace_win = initial_win
 
-  -- Create a real temp file so :w, :wq, ZZ etc. work without errors
-  workspace_tmpfile = vim.fn.tempname()
-  vim.fn.writefile({ '' }, workspace_tmpfile)
-
-  -- Open the temp file in the workspace window
+  -- Create a scratch-style buffer with buftype=acwrite so :w, :wq, ZZ all
+  -- succeed via a BufWriteCmd intercept. We deliberately avoid a real file —
+  -- a real tempfile would be re-validated by :checktime on FocusGained, and
+  -- if the nvim temp dir is cleaned between focus events, Vim emits E211.
   vim.api.nvim_set_current_win(workspace_win)
-  vim.cmd('edit ' .. vim.fn.fnameescape(workspace_tmpfile))
-  workspace_buf = vim.api.nvim_get_current_buf()
+  workspace_buf = vim.api.nvim_create_buf(false, false)
+  vim.api.nvim_win_set_buf(workspace_win, workspace_buf)
 
-  -- Set up the workspace buffer options
+  vim.api.nvim_buf_set_option(workspace_buf, 'buftype', 'acwrite')
   vim.api.nvim_buf_set_option(workspace_buf, 'bufhidden', 'wipe')
   vim.api.nvim_buf_set_option(workspace_buf, 'buflisted', false)
   vim.api.nvim_buf_set_option(workspace_buf, 'swapfile', false)
+  pcall(vim.api.nvim_buf_set_name, workspace_buf, 'stone://workspace/' .. session_id)
+
+  -- Absorb :w / :wq writes silently so the user can press them without error.
+  vim.api.nvim_create_autocmd('BufWriteCmd', {
+    group = vim.api.nvim_create_augroup('stone_workspace_write_' .. session_id, { clear = true }),
+    buffer = workspace_buf,
+    callback = function()
+      pcall(vim.api.nvim_buf_set_option, workspace_buf, 'modified', false)
+    end,
+  })
 
   -- Configure lesson pane as readonly reference
   vim.api.nvim_buf_set_option(lesson_buf, 'buftype', 'nofile')
@@ -245,25 +252,33 @@ function M.create_secondary_buffers(events, state, buffers, layout)
   local session_id = vim.loop.hrtime()
 
   for i, buf_def in ipairs(buffers) do
-    -- Create a real temp file so :w works in secondary buffers too
-    local tmpfile = vim.fn.tempname()
+    -- Create a scratch buffer with buftype=acwrite. Same rationale as the
+    -- workspace buffer: no real file means no E211 from :checktime when the
+    -- user returns to nvim after losing focus.
     local lines = buf_def.content or { '' }
     if type(lines) == 'string' then
       lines = vim.split(lines, '\n', { plain = true })
     end
-    vim.fn.writefile(lines, tmpfile)
-    table.insert(secondary_tmpfiles, tmpfile)
 
-    -- Open the temp file to get a real-file-backed buffer
-    local buf = vim.fn.bufadd(tmpfile)
-    vim.fn.bufload(buf)
-
-    -- Buffer options
+    local buf = vim.api.nvim_create_buf(false, false)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.api.nvim_buf_set_option(buf, 'buftype', 'acwrite')
     vim.api.nvim_buf_set_option(buf, 'bufhidden', 'wipe')
+    vim.api.nvim_buf_set_option(buf, 'buflisted', false)
     vim.api.nvim_buf_set_option(buf, 'swapfile', false)
+    pcall(vim.api.nvim_buf_set_name, buf, 'stone://secondary/' .. session_id .. '/' .. i)
+
     if buf_def.filetype then
       vim.api.nvim_buf_set_option(buf, 'filetype', buf_def.filetype)
     end
+
+    vim.api.nvim_create_autocmd('BufWriteCmd', {
+      group = vim.api.nvim_create_augroup('stone_secondary_write_' .. session_id .. '_' .. i, { clear = true }),
+      buffer = buf,
+      callback = function()
+        pcall(vim.api.nvim_buf_set_option, buf, 'modified', false)
+      end,
+    })
 
     table.insert(secondary_bufs, buf)
 
@@ -387,16 +402,6 @@ function M._cleanup(events)
   end
   secondary_bufs = {}
   secondary_wins = {}
-
-  -- Remove temp files
-  if workspace_tmpfile then
-    pcall(vim.fn.delete, workspace_tmpfile)
-    workspace_tmpfile = nil
-  end
-  for _, tmpfile in ipairs(secondary_tmpfiles) do
-    pcall(vim.fn.delete, tmpfile)
-  end
-  secondary_tmpfiles = {}
 
   lesson_buf = nil
   lesson_win = nil
