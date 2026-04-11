@@ -1,13 +1,53 @@
 -- stone/data/belts/orange/lesson_01.lua
 -- Lesson 3.1: Word Text Objects — iw aw iW aW
 
+local C = {
+  py_summarize = {
+    'def summarize(items):',
+    '    count = len(items)',
+    '    return f"{count} items found"',
+  },
+  lua_comment = {
+    '-- This function is very important for the pipeline',
+    'local function process(data)',
+    '  return transform(data)',
+    'end',
+  },
+  js_label = {
+    'const label = user.profile.name || "Anonymous";',
+  },
+  lua_server = {
+    'local server = connect("db01")',
+    'local client = nil',
+  },
+  py_config = {
+    'def load():',
+    '    temp = os.getenv("HOME")',
+    '    return temp',
+  },
+  rb_method = {
+    '# Remove the extra word',
+    'def greet(name)',
+    '  puts "hello there, #{name}"',
+    'end',
+  },
+  ts_path = {
+    'const resource = api.v1.users.byId(42);',
+  },
+  go_log = {
+    'func main() {',
+    '\tfmt.Println("debug", user, "timestamp:", time.Now())',
+    '}',
+  },
+}
+
 return {
   id = '3.1',
   belt = 3,
   lesson = 1,
   title = 'Word Text Objects',
   belt_name = 'orange',
-  estimated_minutes = 4,
+  estimated_minutes = 5,
   concepts = { 'word-text-object', 'WORD-text-object', 'inner-vs-around' },
 
   intro = {
@@ -26,20 +66,19 @@ return {
   },
 
   exercises = {
+    -- 1. ciw — change inner word (rename)
     {
       instruction = 'Rename the variable `count` to `total` in the assignment. Your cursor is in the '
         .. 'middle of "count". Use `ciw` to change the inner word, then type the replacement.',
-      initial_content = {
-        'def summarize(items):',
-        '    count = len(items)',
-        '    return f"{count} items found"',
-      },
+      initial_content = C.py_summarize,
+      -- '    count = len(items)'
+      --      n(7)
       initial_cursor = { 2, 7 },
       par = 9,
       hints = {
-        'You need to change the word under the cursor. A text object works from any position inside the word.',
+        'A text object works from any position inside the word.',
         '`ciw` deletes the word under the cursor and enters Insert mode — then type "total".',
-        'Optimal: `ciwtotal<Esc>` (9 keystrokes: c, i, w, t, o, t, a, l, Esc)',
+        'Optimal: `ciwtotal<Esc>` (9 keystrokes)',
       },
       validation = {
         { type = 'buffer_match', expected = {
@@ -50,16 +89,37 @@ return {
       },
       filetype = 'python',
     },
+    -- 2. ciw — change inner word (reinforce)
+    {
+      instruction = 'Rename the variable `temp` to `home` on line 2. Your cursor is on the "e" of "temp". '
+        .. 'Use `ciw` to change the word.',
+      initial_content = C.py_config,
+      -- '    temp = os.getenv("HOME")'
+      --      e(5)
+      initial_cursor = { 2, 5 },
+      par = 8,
+      hints = {
+        '`ciw` targets the word under the cursor regardless of which letter you are on.',
+        'After deletion, type the replacement and press Esc.',
+        'Optimal: `ciwhome<Esc>` (8 keystrokes)',
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          'def load():',
+          '    home = os.getenv("HOME")',
+          '    return temp',
+        } },
+      },
+      filetype = 'python',
+    },
+    -- 3. daw — delete a word (with surrounding space)
     {
       instruction = 'Delete the word "very " (including the trailing space) from the comment. '
         .. 'Your cursor is on the "v" of "very". Use `daw` to delete the word and its surrounding space.',
-      initial_content = {
-        '-- This function is very important for the pipeline',
-        'local function process(data)',
-        '  return transform(data)',
-        'end',
-      },
-      initial_cursor = { 1, 23 },
+      initial_content = C.lua_comment,
+      -- '-- This function is very important for the pipeline'
+      --                      v(20)
+      initial_cursor = { 1, 20 },
       par = 3,
       hints = {
         '`daw` deletes "a word" — the word plus one adjacent space.',
@@ -76,12 +136,37 @@ return {
       },
       filetype = 'lua',
     },
+    -- 4. daw — delete a word (reinforce)
+    {
+      instruction = 'Delete the word "there" (and its surrounding space) from the greeting on line 3. '
+        .. 'Your cursor is on the "h" of "there". Use `daw`.',
+      initial_content = C.rb_method,
+      -- '  puts "hello there, #{name}"'
+      --              h(15)
+      initial_cursor = { 3, 15 },
+      par = 3,
+      hints = {
+        '`daw` removes the word plus one surrounding space so the result is clean.',
+        'The comma after "there" stays intact — `daw` only touches the word and one space.',
+        'Optimal: `daw` (3 keystrokes)',
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          '# Remove the extra word',
+          'def greet(name)',
+          '  puts "hello, #{name}"',
+          'end',
+        } },
+      },
+      filetype = 'ruby',
+    },
+    -- 5. diW — delete inner WORD (punctuated token)
     {
       instruction = 'Delete the WORD "user.profile.name" without the surrounding spaces. Your cursor is '
         .. 'on the period between "user" and "profile". Use `diW` to delete the entire dotted path.',
-      initial_content = {
-        'const label = user.profile.name || "Anonymous";',
-      },
+      initial_content = C.js_label,
+      -- 'const label = user.profile.name || "Anonymous";'
+      --                   .(18)
       initial_cursor = { 1, 18 },
       par = 3,
       hints = {
@@ -96,18 +181,62 @@ return {
       },
       filetype = 'javascript',
     },
+    -- 6. ciW — change inner WORD (replace dotted path)
+    {
+      instruction = 'Replace the chained call `api.v1.users.byId(42);` with `getUser(42);`. Your cursor '
+        .. 'is on the "p" of "api". Use `ciW` to change the entire WORD and type the replacement.',
+      initial_content = C.ts_path,
+      -- 'const resource = api.v1.users.byId(42);'
+      --                   p(18)
+      initial_cursor = { 1, 18 },
+      par = 16,
+      hints = {
+        '`ciW` changes the inner WORD — the whole non-blank chunk from col 17 to col 38.',
+        'The `;` is part of the WORD (non-blank), so you must retype it after "getUser(42)".',
+        'Optimal: `ciWgetUser(42);<Esc>` (16 keystrokes)',
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          'const resource = getUser(42);',
+        } },
+      },
+      filetype = 'typescript',
+    },
+    -- 7. daW — delete a WORD (from a log statement)
+    {
+      instruction = 'Remove the `user,` argument (and its trailing space) from the Println call. '
+        .. 'Your cursor is on the "u" of "user". Use `daW` to delete the WORD and its surrounding space.',
+      initial_content = C.go_log,
+      -- '\tfmt.Println("debug", user, "timestamp:", time.Now())'
+      -- \t(0) f(1)...                 u(22)
+      initial_cursor = { 2, 22 },
+      par = 3,
+      hints = {
+        '`daW` deletes the WORD (non-blank chunk) plus one adjacent space.',
+        'The WORD "user," is removed along with one surrounding space so the remaining args stay tidy.',
+        'Optimal: `daW` (3 keystrokes)',
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          'func main() {',
+          '\tfmt.Println("debug", "timestamp:", time.Now())',
+          '}',
+        } },
+      },
+      filetype = 'go',
+    },
+    -- 8. yiw — yank inner word (and verify cursor stays at start)
     {
       instruction = 'Yank the word "server" without deleting it. Your cursor is on the "r" '
         .. 'of "server". Use `yiw` to yank the inner word into the default register.',
-      initial_content = {
-        'local server = connect("db01")',
-        'local client = nil',
-      },
+      initial_content = C.lua_server,
+      -- 'local server = connect("db01")'
+      --        r(8)
       initial_cursor = { 1, 8 },
       par = 3,
       hints = {
-        '`yiw` yanks the word under the cursor without deleting it or moving the cursor.',
-        'The yanked text will be in the default register, ready to paste with `p` or `P`.',
+        '`yiw` yanks the word under the cursor without deleting it.',
+        'After a yank, the cursor moves to the start of the yanked range.',
         'Optimal: `yiw` (3 keystrokes)',
       },
       validation = {

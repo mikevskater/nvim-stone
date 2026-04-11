@@ -1,13 +1,81 @@
 -- stone/data/belts/orange/lesson_11.lua
 -- Lesson 3.11: Combining Everything — ci" da{ yi( gUiw >ap
 
+local C = {
+  js_config = {
+    'const config = {',
+    '  endpoint: "/api/v1/accounts",',
+    '  timeout: 5000,',
+    '};',
+  },
+  rust_funcs = {
+    'fn process_request(req: &Request) -> Response {',
+    '    validate(req);',
+    '    handle(req)',
+    '}',
+    '',
+    'fn debug_log(msg: &str) {',
+    '    eprintln!("[DEBUG] {}", msg);',
+    '    log_to_file(msg);',
+    '}',
+    '',
+    'fn send_response(res: Response) {',
+    '    res.send();',
+    '}',
+  },
+  py_config = {
+    'max_retries = 5',
+    'timeout_ms = 3000',
+    'base_url = "https://api.example.com"',
+  },
+  py_discount = {
+    'def calculate_discount(price, membership):',
+    'base = price * 0.10',
+    'if membership == "gold":',
+    '    base *= 2',
+    'return price - base',
+    '',
+    'def apply_tax(total):',
+    '    return total * 1.08',
+  },
+  go_handler = {
+    'func HandleRequest(w http.ResponseWriter, r *http.Request) {',
+    '\tlog.Println("incoming request")',
+    '\tdata, err := parseBody(r)',
+    '\tif err != nil {',
+    '\t\treturn',
+    '\t}',
+    '\trender(w, data)',
+    '}',
+  },
+  lua_opts = {
+    'local opts = {',
+    '  verbose = true,',
+    '  logfile = "/tmp/debug.log",',
+    '  level = "info",',
+    '}',
+  },
+  html_card = {
+    '<div class="card">',
+    '  <h3>Old Title</h3>',
+    '  <p>Old description goes here.</p>',
+    '</div>',
+  },
+  ts_type = {
+    'type User = {',
+    '  id: number;',
+    '  name: string;',
+    '};',
+  },
+}
+
 return {
   id = '3.11',
   belt = 3,
   lesson = 11,
   title = 'Combining Everything',
   belt_name = 'orange',
-  estimated_minutes = 5,
+  estimated_minutes = 6,
   concepts = { 'operator-text-object-combos', 'composable-editing' },
 
   intro = {
@@ -26,21 +94,19 @@ return {
   },
 
   exercises = {
+    -- 1. ci" — change string value
     {
       instruction = 'The API endpoint URL needs updating. Your cursor is inside the quoted string '
         .. 'on line 2. Use `ci"` to change the URL to `/api/v2/users` without touching the quotes.',
-      initial_content = {
-        'const config = {',
-        '  endpoint: "/api/v1/accounts",',
-        '  timeout: 5000,',
-        '};',
-      },
-      initial_cursor = { 2, 16 },
-      par = 18,
+      initial_content = C.js_config,
+      -- '  endpoint: "/api/v1/accounts",'
+      --                 /(13)
+      initial_cursor = { 2, 15 },
+      par = 17,
       hints = {
         'You need to replace just the text between the double quotes.',
         '`ci"` deletes everything inside the nearest double quotes and enters Insert mode.',
-        'Optimal: `ci"/api/v2/users<Esc>` (18 keystrokes: c, i, ", then 14 chars, Esc)',
+        'Optimal: `ci"/api/v2/users<Esc>` (17 keystrokes)',
       },
       validation = {
         { type = 'buffer_match', expected = {
@@ -52,31 +118,43 @@ return {
       },
       filetype = 'javascript',
     },
+    -- 2. ci" — change nested string
+    {
+      instruction = 'Change the log level from `"info"` to `"debug"`. Your cursor is inside the '
+        .. 'level string on line 4. Use `ci"` to rewrite it.',
+      initial_content = C.lua_opts,
+      -- '  level = "info",'
+      --            i(11)
+      initial_cursor = { 4, 11 },
+      par = 9,
+      hints = {
+        '`ci"` replaces the contents of the current quoted string.',
+        'Type `debug` and press Esc.',
+        'Optimal: `ci"debug<Esc>` (9 keystrokes)',
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          'local opts = {',
+          '  verbose = true,',
+          '  logfile = "/tmp/debug.log",',
+          '  level = "debug",',
+          '}',
+        } },
+      },
+      filetype = 'lua',
+    },
+    -- 3. da{ — delete entire block
     {
       instruction = 'The `debug_log` function is no longer needed. Your cursor is inside '
         .. 'the function body on line 7. Use `da{` to delete the entire brace block — '
         .. 'since the braces span multiple lines, Vim removes all four lines at once.',
-      initial_content = {
-        'fn process_request(req: &Request) -> Response {',
-        '    validate(req);',
-        '    handle(req)',
-        '}',
-        '',
-        'fn debug_log(msg: &str) {',
-        '    eprintln!("[DEBUG] {}", msg);',
-        '    log_to_file(msg);',
-        '}',
-        '',
-        'fn send_response(res: Response) {',
-        '    res.send();',
-        '}',
-      },
+      initial_content = C.rust_funcs,
       initial_cursor = { 7, 4 },
       par = 3,
       hints = {
         '`da{` deletes the curly brace block including the braces themselves.',
         'When braces span multiple lines, Vim operates linewise — deleting entire lines.',
-        'Optimal: `da{` (3 keystrokes: d, a, {) removes lines 6-9 entirely.',
+        'Optimal: `da{` (3 keystrokes)',
       },
       validation = {
         { type = 'buffer_match', expected = {
@@ -93,21 +171,38 @@ return {
       },
       filetype = 'rust',
     },
+    -- 4. di{ — clear braces, keep them
+    {
+      instruction = 'Clear the TypeScript type body, leaving just `type User = { };`. Your cursor '
+        .. 'is inside the braces. Use `di{` to clear the inner contents.',
+      initial_content = C.ts_type,
+      initial_cursor = { 2, 2 },
+      par = 3,
+      hints = {
+        '`di{` deletes the content between the braces but keeps the braces themselves.',
+        'Since the braces span multiple lines, the deletion is linewise.',
+        'Optimal: `di{` (3 keystrokes)',
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          'type User = {',
+          '};',
+        } },
+      },
+      filetype = 'typescript',
+    },
+    -- 5. gUiW — uppercase a WORD
     {
       instruction = 'The constant name `max_retries` should be UPPERCASED to follow convention. '
         .. 'Your cursor is on the "m" of "max_retries" on line 1. Use `gUiW` to uppercase the '
         .. 'entire WORD (including the underscore).',
-      initial_content = {
-        'max_retries = 5',
-        'timeout_ms = 3000',
-        'base_url = "https://api.example.com"',
-      },
+      initial_content = C.py_config,
       initial_cursor = { 1, 0 },
       par = 4,
       hints = {
         '`gU` is the uppercase operator — it needs a motion or text object.',
         '`iW` targets the inner WORD (non-blank sequence including underscores).',
-        'Optimal: `gUiW` (4 keystrokes: g, U, i, W)',
+        'Optimal: `gUiW` (4 keystrokes)',
       },
       validation = {
         { type = 'buffer_match', expected = {
@@ -118,29 +213,49 @@ return {
       },
       filetype = 'python',
     },
+    -- 6. ~ — toggle single char case
+    {
+      instruction = 'The function `HandleRequest` should start with a lowercase letter. '
+        .. 'Your cursor is on the "H" of "HandleRequest". Use `~` to toggle just that one character.',
+      initial_content = C.go_handler,
+      -- 'func HandleRequest(...) {'
+      --       H(5)
+      initial_cursor = { 1, 5 },
+      par = 1,
+      hints = {
+        '`~` toggles the case of the character under the cursor and advances.',
+        'A single `~` turns `H` into `h`.',
+        'Optimal: `~` (1 keystroke)',
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          'func handleRequest(w http.ResponseWriter, r *http.Request) {',
+          '\tlog.Println("incoming request")',
+          '\tdata, err := parseBody(r)',
+          '\tif err != nil {',
+          '\t\treturn',
+          '\t}',
+          '\trender(w, data)',
+          '}',
+        } },
+      },
+      filetype = 'go',
+    },
+    -- 7. >ip — indent paragraph
     {
       instruction = 'The function body needs one more level of indentation. Your cursor is on line 2. '
         .. 'Use `>ip` to indent the inner paragraph (all contiguous non-blank lines).',
-      initial_content = {
-        'def calculate_discount(price, membership):',
-        'base = price * 0.10',
-        'if membership == "gold":',
-        '    base *= 2',
-        'return price - base',
-        '',
-        'def apply_tax(total):',
-        '    return total * 1.08',
-      },
+      initial_content = C.py_discount,
       initial_cursor = { 2, 0 },
       par = 3,
       hints = {
         '`>` is the indent operator — combine it with a text object to indent multiple lines.',
         '`ip` selects the inner paragraph — all consecutive non-blank lines around the cursor.',
-        'Optimal: `>ip` (3 keystrokes: >, i, p) indents lines 1-5 as one paragraph.',
+        'Optimal: `>ip` (3 keystrokes)',
       },
       validation = {
         { type = 'buffer_match', expected = {
-          '    def calculate_discount(price, membership):',
+          'def calculate_discount(price, membership):',
           '    base = price * 0.10',
           '    if membership == "gold":',
           '        base *= 2',
@@ -151,6 +266,30 @@ return {
         } },
       },
       filetype = 'python',
+    },
+    -- 8. cit — change HTML tag content
+    {
+      instruction = 'Change the card title from "Old Title" to "Getting Started". Your cursor is '
+        .. 'on line 2 inside the h3 tag. Use `cit` to replace the inner tag content.',
+      initial_content = C.html_card,
+      -- '  <h3>Old Title</h3>'
+      --        O(6)
+      initial_cursor = { 2, 6 },
+      par = 19,
+      hints = {
+        '`cit` changes the text between the opening and closing tags.',
+        'Type the new title and press Esc.',
+        'Optimal: `citGetting Started<Esc>` (19 keystrokes)',
+      },
+      validation = {
+        { type = 'buffer_match', expected = {
+          '<div class="card">',
+          '  <h3>Getting Started</h3>',
+          '  <p>Old description goes here.</p>',
+          '</div>',
+        } },
+      },
+      filetype = 'html',
     },
   },
 
