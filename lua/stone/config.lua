@@ -9,6 +9,7 @@
 ---@field notifications StoneNotifyConfig
 ---@field statusline boolean
 ---@field keymaps StoneKeymapConfig
+---@field keyboard StoneKeyboardConfig
 
 ---@class StoneUiConfig
 ---@field lesson_position 'left'|'right'
@@ -33,6 +34,30 @@
 ---@field reset string
 ---@field skip string
 ---@field quit string
+
+---@class StoneKeyboardConfig
+---@field enabled boolean Master toggle for the keyboard pane.
+---@field layout 'qwerty'|'dvorak'|'colemak' Char→key resolution table. Day-one: qwerty.
+---@field geometry 'ansi_101'|'matrix' Physical key layout. Day-one: ansi_101, matrix.
+---@field upcoming integer Number of fade levels (next + N upcoming highlighted).
+---@field height integer? Pane row height. nil = auto-derive from geometry.
+---@field min_height integer Suppress pane when &lines < this value.
+---@field miss_flash_ms integer Duration of the miss-flash highlight on the actual key.
+---@field colors StoneKeyboardColorsConfig Partial overrides for the gradient palette.
+---@field show_home_row boolean Highlight the home row keys with a tinted background.
+---@field show_finger_colors boolean Color keys by finger assignment (not yet implemented).
+
+---@class StoneKeyboardColorsConfig
+---@field next_bg string?
+---@field next_fg string?
+---@field base_bg string?
+---@field base_fg string?
+---@field hit_bg string?
+---@field hit_fg string?
+---@field miss_bg string?
+---@field miss_fg string?
+---@field home_row_bg string?
+---@field home_row_fg string?
 
 local M = {}
 
@@ -62,6 +87,18 @@ M.defaults = {
     reset = '<leader>sr',
     skip = '<leader>ss',
     quit = '<leader>sq',
+  },
+  keyboard = {
+    enabled = true,
+    layout = 'qwerty',
+    geometry = 'ansi_101',
+    upcoming = 5,
+    height = nil,
+    min_height = 30,
+    miss_flash_ms = 200,
+    colors = {},
+    show_home_row = true,
+    show_finger_colors = false,
   },
 }
 
