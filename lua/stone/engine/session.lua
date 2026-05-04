@@ -35,6 +35,9 @@ local secondary_wins = {}
 ---@type boolean
 local active = false
 
+---@type StoneKeyboardTracker?
+local keyboard_tracker = nil
+
 ---Open a new lesson session with native split layout.
 ---Lesson pane position is controlled by config.ui.lesson_position ('left' or 'right').
 ---@param events EventBus
@@ -181,6 +184,35 @@ function M.open(events, state, config)
   M._register_autocmds(events, state)
 
   events:emit('session:opened', {})
+
+  -- Phase 8: keyboard visualization pane (additive, opt-out via config)
+  pcall(function()
+    local kb = (config and config.keyboard) or {}
+    local enabled = kb.enabled
+    if enabled == nil then enabled = true end
+    if not enabled then return end
+
+    local min_height = kb.min_height or 30
+    if vim.o.lines < min_height then return end
+
+    local geom_name = kb.geometry or 'ansi_101'
+    local geom_ok, geometry = pcall(require, 'stone.keyboard.geometry.' .. geom_name)
+    if not geom_ok then return end
+
+    pcall(function()
+      require('stone.keyboard.colors').register({
+        upcoming = kb.upcoming,
+        colors = kb.colors,
+      })
+    end)
+
+    local Tracker = require('stone.keyboard.tracker')
+    keyboard_tracker = Tracker.new(events, { upcoming = kb.upcoming or 5 })
+
+    require('stone.ui.keyboard_pane').open(workspace_win, events, geometry, {
+      height = kb.height,
+    })
+  end)
 end
 
 ---Register autocmds on the workspace buffer for validation triggers.
@@ -383,6 +415,12 @@ end
 ---Internal cleanup (called from close or tab close autocmd).
 ---@param events EventBus?
 function M._cleanup(events)
+  if keyboard_tracker then
+    pcall(function() keyboard_tracker:dispose() end)
+    keyboard_tracker = nil
+  end
+  pcall(function() require('stone.ui.keyboard_pane').close() end)
+
   if augroup then
     pcall(vim.api.nvim_del_augroup_by_id, augroup)
     augroup = nil
