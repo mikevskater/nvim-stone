@@ -55,6 +55,11 @@ return {
       validation = {
         { type = 'buffer_match', expected = { 'Hello' } },
       },
+      expected_keystrokes = {
+        {'i'},
+        {'shift','h'}, {'e'}, {'l'}, {'l'}, {'o'},
+        {'escape'},
+      },
       filetype = 'text',
     },
     -- Exercise 2: Fix "wrld" -> "world"
@@ -72,6 +77,9 @@ return {
       },
       validation = {
         { type = 'buffer_match', expected = C.greeting },
+      },
+      expected_keystrokes = {
+        {'i'}, {'o'}, {'escape'},
       },
       filetype = 'text',
     },
@@ -91,6 +99,13 @@ return {
       validation = {
         { type = 'buffer_match', expected = { 'vim is powerful' } },
       },
+      expected_keystrokes = {
+        {'i'},
+        {'v'}, {'i'}, {'m'}, {'space'},
+        {'i'}, {'s'}, {'space'},
+        {'p'}, {'o'}, {'w'}, {'e'}, {'r'}, {'f'}, {'u'}, {'l'},
+        {'escape'},
+      },
       filetype = 'text',
     },
     -- Exercise 4: Insert "butter" on line 2
@@ -108,6 +123,11 @@ return {
       },
       validation = {
         { type = 'buffer_match', expected = { 'milk', 'butter', 'bread' } },
+      },
+      expected_keystrokes = {
+        {'i'},
+        {'b'}, {'u'}, {'t'}, {'t'}, {'e'}, {'r'},
+        {'escape'},
       },
       filetype = 'text',
     },
@@ -129,6 +149,9 @@ return {
       validation = {
         { type = 'buffer_match', expected = { 'Hello, Vim!' } },
       },
+      expected_keystrokes = {
+        {'i'}, {'e'}, {'escape'},
+      },
       filetype = 'text',
     },
     -- Exercise 6: Type "I love Neovim" then Esc
@@ -146,6 +169,13 @@ return {
       },
       validation = {
         { type = 'buffer_match', expected = { 'I love Neovim' } },
+      },
+      expected_keystrokes = {
+        {'i'},
+        {'shift','i'}, {'space'},
+        {'l'}, {'o'}, {'v'}, {'e'}, {'space'},
+        {'shift','n'}, {'e'}, {'o'}, {'v'}, {'i'}, {'m'},
+        {'escape'},
       },
       filetype = 'text',
     },

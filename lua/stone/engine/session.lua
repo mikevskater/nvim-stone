@@ -186,33 +186,56 @@ function M.open(events, state, config)
   events:emit('session:opened', {})
 
   -- Phase 8: keyboard visualization pane (additive, opt-out via config)
+  local kb_enabled = config and config.keyboard and config.keyboard.enabled
+  if kb_enabled == nil then kb_enabled = true end
+  if kb_enabled then
+    M.open_keyboard_pane(events, config)
+  end
+end
+
+---Create the keyboard visualization pane + tracker. Idempotent; requires
+---an active session and respects config.keyboard.min_height.
+---@param events EventBus
+---@param config StoneConfig
+---@return boolean opened true if the pane was newly created
+function M.open_keyboard_pane(events, config)
+  if not active or not workspace_win or not vim.api.nvim_win_is_valid(workspace_win) then
+    return false
+  end
+  local pane_ok, keyboard_pane = pcall(require, 'stone.ui.keyboard_pane')
+  if not pane_ok then return false end
+  if keyboard_pane.is_active() then return false end
+
+  local kb = (config and config.keyboard) or {}
+  local min_height = kb.min_height or 30
+  if vim.o.lines < min_height then return false end
+
+  local geom_name = kb.geometry or 'ansi_101'
+  local geom_ok, geometry = pcall(require, 'stone.keyboard.geometry.' .. geom_name)
+  if not geom_ok then return false end
+
   pcall(function()
-    local kb = (config and config.keyboard) or {}
-    local enabled = kb.enabled
-    if enabled == nil then enabled = true end
-    if not enabled then return end
-
-    local min_height = kb.min_height or 30
-    if vim.o.lines < min_height then return end
-
-    local geom_name = kb.geometry or 'ansi_101'
-    local geom_ok, geometry = pcall(require, 'stone.keyboard.geometry.' .. geom_name)
-    if not geom_ok then return end
-
-    pcall(function()
-      require('stone.keyboard.colors').register({
-        upcoming = kb.upcoming,
-        colors = kb.colors,
-      })
-    end)
-
-    local Tracker = require('stone.keyboard.tracker')
-    keyboard_tracker = Tracker.new(events, { upcoming = kb.upcoming or 5 })
-
-    require('stone.ui.keyboard_pane').open(workspace_win, events, geometry, {
-      height = kb.height,
+    require('stone.keyboard.colors').register({
+      upcoming = kb.upcoming,
+      colors = kb.colors,
     })
   end)
+
+  local Tracker = require('stone.keyboard.tracker')
+  keyboard_tracker = Tracker.new(events, { upcoming = kb.upcoming or 5 })
+
+  keyboard_pane.open(workspace_win, events, geometry, { height = kb.height })
+  return true
+end
+
+---Close the keyboard pane and dispose the tracker. Safe to call when
+---the pane is not open.
+function M.close_keyboard_pane()
+  if keyboard_tracker then
+    pcall(function() keyboard_tracker:dispose() end)
+    keyboard_tracker = nil
+  end
+  pcall(function() require('stone.ui.keyboard_pane').close() end)
 end
 
 ---Register autocmds on the workspace buffer for validation triggers.

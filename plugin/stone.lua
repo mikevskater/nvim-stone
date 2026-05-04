@@ -37,14 +37,31 @@ vim.api.nvim_create_user_command('Stone', function(opts)
     stone.daily()
   elseif subcmd == 'resetall' then
     stone.reset_all()
+  elseif subcmd == 'keyboard' then
+    if args[2] == 'toggle' then
+      stone.keyboard_toggle()
+    else
+      vim.notify('Stone: usage — :Stone keyboard toggle', vim.log.levels.WARN)
+    end
   else
     vim.notify('Stone: unknown command "' .. subcmd .. '"', vim.log.levels.WARN)
   end
 end, {
   nargs = '*',
   complete = function(_, line)
-    local subcmds = { 'daily', 'hint', 'progress', 'reset', 'resetall', 'review', 'skip', 'start', 'stats', 'quit' }
-    local parts = vim.split(vim.trim(line), '%s+')
+    local subcmds = { 'daily', 'hint', 'keyboard', 'progress', 'reset', 'resetall', 'review', 'skip', 'start', 'stats', 'quit' }
+    local trimmed = vim.trim(line)
+    local trailing_space = line:sub(-1) == ' '
+    local parts = vim.split(trimmed, '%s+')
+
+    -- After "Stone keyboard ": suggest 'toggle'
+    if parts[2] == 'keyboard' and (trailing_space or #parts >= 3) then
+      local prefix = parts[3] or ''
+      return vim.tbl_filter(function(s)
+        return s:find(prefix, 1, true) == 1
+      end, { 'toggle' })
+    end
+
     if #parts <= 2 then
       local prefix = parts[2] or ''
       return vim.tbl_filter(function(s)
