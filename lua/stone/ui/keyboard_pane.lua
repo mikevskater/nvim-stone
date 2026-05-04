@@ -1,7 +1,9 @@
 -- stone/ui/keyboard_pane.lua
 -- Single-purpose: keyboard-pane lifecycle. Creates an extra :split inside
 -- the workspace window with winfixheight=true and modifiable=false, mutes
--- cursor visibility via winhighlight, and re-renders on keyboard:highlight.
+-- cursor visibility via winhighlight. Renders the gradient on
+-- keyboard:highlight and overlays transient hit/miss flashes on
+-- keyboard:hit / keyboard:miss for miss_flash_ms.
 -- Dependencies: stone.keyboard.renderer (lazy), lib/events
 
 local M = {}
@@ -12,6 +14,10 @@ local pane_buf = nil
 local pane_win = nil
 ---@type function?
 local unsub_highlight = nil
+---@type function?
+local unsub_hit = nil
+---@type function?
+local unsub_miss = nil
 ---@type StoneKeyboardGeometry?
 local current_geometry = nil
 ---@type table?
@@ -20,6 +26,25 @@ local pane_opts = nil
 local namespace = nil
 ---@type integer?
 local pane_augroup = nil
+
+---@type table<string, string> last gradient map received from the tracker
+local current_map = {}
+---@type table<string, string> per-key transient overlays (hit/miss flashes)
+local flash_overlays = {}
+---@type table<string, integer> monotonic flash id per key — guards stale timers
+local flash_seq = {}
+---@type integer
+local flash_ms = 200
+
+---Merge the gradient map with any active flash overlays. Overlays win.
+---@return table<string, string>
+local function merged_map()
+  if next(flash_overlays) == nil then return current_map end
+  local out = {}
+  for k, v in pairs(current_map) do out[k] = v end
+  for k, v in pairs(flash_overlays) do out[k] = v end
+  return out
+end
 
 ---Render the current geometry + highlight_map into the pane buffer.
 ---@param highlight_map table<string, string>
@@ -35,12 +60,32 @@ local function render(highlight_map)
   vim.api.nvim_buf_set_option(pane_buf, 'modifiable', false)
 end
 
+---Apply a transient flash overlay to one key, then clear it after flash_ms.
+---Newer flashes on the same key supersede older ones — the older timer's
+---clear becomes a no-op via the seq check.
+---@param code string W3C key code (matches geometry key id)
+---@param style string highlight style name (e.g. 'stone_kbd_hit')
+local function flash(code, style)
+  if not code then return end
+  flash_overlays[code] = style
+  flash_seq[code] = (flash_seq[code] or 0) + 1
+  local seq = flash_seq[code]
+  render(merged_map())
+
+  vim.defer_fn(function()
+    if flash_seq[code] == seq then
+      flash_overlays[code] = nil
+      render(merged_map())
+    end
+  end, flash_ms)
+end
+
 ---Open the keyboard pane below the given workspace window and subscribe
 ---to keyboard:highlight events. Idempotent — does nothing if already open.
 ---@param workspace_win integer
 ---@param events EventBus
 ---@param geometry StoneKeyboardGeometry
----@param opts? { height?: integer, char_per_unit?: integer, row_gap_threshold?: number }
+---@param opts? { height?: integer, char_per_unit?: integer, row_gap_threshold?: number, miss_flash_ms?: integer }
 function M.open(workspace_win, events, geometry, opts)
   if pane_win and vim.api.nvim_win_is_valid(pane_win) then
     return
@@ -52,6 +97,10 @@ function M.open(workspace_win, events, geometry, opts)
   opts = opts or {}
   current_geometry = geometry
   pane_opts = opts
+  flash_ms = opts.miss_flash_ms or 200
+  current_map = {}
+  flash_overlays = {}
+  flash_seq = {}
   namespace = vim.api.nvim_create_namespace('stone_keyboard_pane')
 
   local height = opts.height or math.max(7, math.ceil(geometry.meta.units_tall))
@@ -102,24 +151,33 @@ function M.open(workspace_win, events, geometry, opts)
   end
 
   unsub_highlight = events:on('keyboard:highlight', function(data)
-    render(data and data.map or {})
+    current_map = (data and data.map) or {}
+    render(merged_map())
   end)
 
-  render({})
+  unsub_hit = events:on('keyboard:hit', function(data)
+    flash(data and data.code, 'stone_kbd_hit')
+  end)
+
+  unsub_miss = events:on('keyboard:miss', function(data)
+    flash(data and data.code, 'stone_kbd_miss')
+  end)
+
+  render(merged_map())
 end
 
 ---Manually trigger a re-render with a given highlight map.
 ---@param highlight_map table<string, string>
 function M.update(highlight_map)
-  render(highlight_map)
+  current_map = highlight_map or {}
+  render(merged_map())
 end
 
 ---Close the keyboard pane and clean up.
 function M.close()
-  if unsub_highlight then
-    unsub_highlight()
-    unsub_highlight = nil
-  end
+  if unsub_highlight then unsub_highlight(); unsub_highlight = nil end
+  if unsub_hit       then unsub_hit();       unsub_hit       = nil end
+  if unsub_miss      then unsub_miss();      unsub_miss      = nil end
   if pane_augroup then
     pcall(vim.api.nvim_del_augroup_by_id, pane_augroup)
     pane_augroup = nil
@@ -135,6 +193,9 @@ function M.close()
   current_geometry = nil
   pane_opts = nil
   namespace = nil
+  current_map = {}
+  flash_overlays = {}
+  flash_seq = {}
 end
 
 ---@return boolean

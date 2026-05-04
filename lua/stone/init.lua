@@ -353,14 +353,21 @@ function M.keyboard_toggle()
 
   local session = require('stone.engine.session')
   if now_enabled then
-    local opened = session.open_keyboard_pane(events, config)
-    if opened then
-      vim.notify('Stone: keyboard pane enabled', vim.log.levels.INFO)
+    -- Only open the pane mid-session if an exercise is actually active.
+    -- Otherwise the user is on the intro/completion screen and the pane
+    -- will appear automatically on the next exercise:start.
+    if state:get('current.exercise_index') then
+      local opened = session.open_keyboard_pane(events, config)
+      if opened then
+        vim.notify('Stone: keyboard pane enabled', vim.log.levels.INFO)
+      else
+        vim.notify(
+          'Stone: keyboard pane could not open (window too short or geometry missing)',
+          vim.log.levels.WARN
+        )
+      end
     else
-      vim.notify(
-        'Stone: keyboard pane could not open (window too short or geometry missing)',
-        vim.log.levels.WARN
-      )
+      vim.notify('Stone: keyboard pane enabled — appears on next exercise', vim.log.levels.INFO)
     end
   else
     session.close_keyboard_pane()

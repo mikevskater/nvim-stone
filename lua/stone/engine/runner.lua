@@ -249,6 +249,15 @@ function M._load_exercise(events, state)
     exercise_index,
     state:get('current.hints_revealed') or 0
   )
+
+  -- Notify subscribers (keyboard tracker, future telemetry) that the
+  -- exercise is loaded and live. Carries the exercise object so consumers
+  -- can read expected_keystrokes, time_par, etc.
+  events:emit('exercise:start', {
+    exercise = exercise,
+    lesson = lesson,
+    exercise_index = exercise_index,
+  })
 end
 
 ---Handle exercise completion — show results and wait for Enter.

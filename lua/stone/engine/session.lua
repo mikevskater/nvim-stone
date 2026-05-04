@@ -38,6 +38,12 @@ local active = false
 ---@type StoneKeyboardTracker?
 local keyboard_tracker = nil
 
+---@type function[] subscriptions that drive keyboard-pane lifecycle
+local keyboard_unsubs = {}
+
+---@type StoneConfig? cached so toggle/event handlers see live config values
+local keyboard_config = nil
+
 ---Open a new lesson session with native split layout.
 ---Lesson pane position is controlled by config.ui.lesson_position ('left' or 'right').
 ---@param events EventBus
@@ -185,16 +191,55 @@ function M.open(events, state, config)
 
   events:emit('session:opened', {})
 
-  -- Phase 8: keyboard visualization pane (additive, opt-out via config)
+  -- Phase 8: keyboard visualization pane (additive, opt-out via config).
+  -- Defers pane creation until the first exercise:start so the intro phase
+  -- isn't visually cluttered. The tracker is created up-front so it can
+  -- observe lesson:start / exercise:start / key:pressed across the session.
   local kb_enabled = config and config.keyboard and config.keyboard.enabled
   if kb_enabled == nil then kb_enabled = true end
   if kb_enabled then
-    M.open_keyboard_pane(events, config)
+    M._init_keyboard_subsystem(events, config)
   end
 end
 
----Create the keyboard visualization pane + tracker. Idempotent; requires
----an active session and respects config.keyboard.min_height.
+---Initialize the keyboard subsystem for the active session: register colors,
+---spawn a single tracker, and subscribe pane lifecycle to exercise events.
+---The pane itself is opened lazily on the first exercise:start.
+---@param events EventBus
+---@param config StoneConfig
+function M._init_keyboard_subsystem(events, config)
+  keyboard_config = config
+  local kb = config.keyboard or {}
+
+  pcall(function()
+    require('stone.keyboard.colors').register({
+      upcoming = kb.upcoming,
+      colors = kb.colors,
+    })
+  end)
+
+  -- Subscribe pane lifecycle FIRST so the pane is open (and listening on
+  -- keyboard:highlight) before the tracker's own exercise:start handler
+  -- fires its initial highlight emit. EventBus dispatches in subscription
+  -- order, so this ordering is what makes the first key light up on the
+  -- very first frame instead of after the user presses something.
+  table.insert(keyboard_unsubs, events:on('exercise:start', function()
+    if keyboard_config and keyboard_config.keyboard
+       and keyboard_config.keyboard.enabled ~= false then
+      M.open_keyboard_pane(events, keyboard_config)
+    end
+  end))
+
+  table.insert(keyboard_unsubs, events:on('lesson:complete', function()
+    M.close_keyboard_pane()
+  end))
+
+  local Tracker = require('stone.keyboard.tracker')
+  keyboard_tracker = Tracker.new(events, { upcoming = kb.upcoming or 5 })
+end
+
+---Open the keyboard pane (idempotent). Requires an active session and a
+---tracker initialized via _init_keyboard_subsystem. Respects config.keyboard.min_height.
 ---@param events EventBus
 ---@param config StoneConfig
 ---@return boolean opened true if the pane was newly created
@@ -214,27 +259,23 @@ function M.open_keyboard_pane(events, config)
   local geom_ok, geometry = pcall(require, 'stone.keyboard.geometry.' .. geom_name)
   if not geom_ok then return false end
 
-  pcall(function()
-    require('stone.keyboard.colors').register({
-      upcoming = kb.upcoming,
-      colors = kb.colors,
-    })
-  end)
+  -- Lazy tracker init for the toggle-during-disabled-session case: if a user
+  -- starts a session with keyboard.enabled=false and later toggles it on, the
+  -- subsystem wasn't initialized at session.open time. Bootstrap it now.
+  if not keyboard_tracker then
+    M._init_keyboard_subsystem(events, config)
+  end
 
-  local Tracker = require('stone.keyboard.tracker')
-  keyboard_tracker = Tracker.new(events, { upcoming = kb.upcoming or 5 })
-
-  keyboard_pane.open(workspace_win, events, geometry, { height = kb.height })
+  keyboard_pane.open(workspace_win, events, geometry, {
+    height = kb.height,
+    miss_flash_ms = kb.miss_flash_ms,
+  })
   return true
 end
 
----Close the keyboard pane and dispose the tracker. Safe to call when
----the pane is not open.
+---Close the keyboard pane. Tracker stays alive so the next exercise:start
+---can re-open the pane mid-session. Tracker is disposed only on session close.
 function M.close_keyboard_pane()
-  if keyboard_tracker then
-    pcall(function() keyboard_tracker:dispose() end)
-    keyboard_tracker = nil
-  end
   pcall(function() require('stone.ui.keyboard_pane').close() end)
 end
 
@@ -438,10 +479,15 @@ end
 ---Internal cleanup (called from close or tab close autocmd).
 ---@param events EventBus?
 function M._cleanup(events)
+  for _, unsub in ipairs(keyboard_unsubs) do
+    if type(unsub) == 'function' then pcall(unsub) end
+  end
+  keyboard_unsubs = {}
   if keyboard_tracker then
     pcall(function() keyboard_tracker:dispose() end)
     keyboard_tracker = nil
   end
+  keyboard_config = nil
   pcall(function() require('stone.ui.keyboard_pane').close() end)
 
   if augroup then
