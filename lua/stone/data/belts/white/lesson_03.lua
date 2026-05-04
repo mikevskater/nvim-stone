@@ -63,6 +63,9 @@ return {
       validation = {
         { type = 'keystroke_sequence', keys = { ':', 'w', '<CR>' } },
       },
+      expected_keystrokes = {
+        {'shift',';'}, {'w'}, {'enter'},
+      },
       filetype = 'yaml',
     },
     -- Exercise 2: Type :q<CR>
@@ -80,6 +83,9 @@ return {
       },
       validation = {
         { type = 'keystroke_sequence', keys = { ':', 'q', '<CR>' } },
+      },
+      expected_keystrokes = {
+        {'shift',';'}, {'q'}, {'enter'},
       },
       filetype = 'text',
     },
@@ -99,6 +105,9 @@ return {
       validation = {
         { type = 'keystroke_sequence', keys = { ':', 'w', 'q', '<CR>' } },
       },
+      expected_keystrokes = {
+        {'shift',';'}, {'w'}, {'q'}, {'enter'},
+      },
       filetype = 'text',
     },
     -- Exercise 4: Type :q!<CR>
@@ -116,6 +125,9 @@ return {
       },
       validation = {
         { type = 'keystroke_sequence', keys = { ':', 'q', '!', '<CR>' } },
+      },
+      expected_keystrokes = {
+        {'shift',';'}, {'q'}, {'shift','1'}, {'enter'},
       },
       filetype = 'yaml',
     },
@@ -135,6 +147,9 @@ return {
       validation = {
         { type = 'keystroke_sequence', keys = { 'Z', 'Z' } },
       },
+      expected_keystrokes = {
+        {'shift','z'}, {'shift','z'},
+      },
       filetype = 'text',
     },
     -- Exercise 6: Press ZQ
@@ -152,6 +167,9 @@ return {
       },
       validation = {
         { type = 'keystroke_sequence', keys = { 'Z', 'Q' } },
+      },
+      expected_keystrokes = {
+        {'shift','z'}, {'shift','q'},
       },
       filetype = 'text',
     },

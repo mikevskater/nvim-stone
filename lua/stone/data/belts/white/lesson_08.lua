@@ -76,6 +76,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 0 } },
       },
+      expected_keystrokes = {
+        {'0'},
+      },
       filetype = 'lua',
     },
     -- Exercise 2: Press ^ to jump to first non-blank
@@ -95,6 +98,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 4 } },
       },
+      expected_keystrokes = {
+        {'shift','6'},
+      },
       filetype = 'lua',
     },
     -- Exercise 3: Press $ to jump to end of line
@@ -112,6 +118,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 39 } },
+      },
+      expected_keystrokes = {
+        {'shift','4'},
       },
       filetype = 'lua',
     },
@@ -131,6 +140,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 8 } },
+      },
+      expected_keystrokes = {
+        {'shift','6'},
       },
       filetype = 'lua',
     },
@@ -153,6 +165,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 4 } },
       },
+      expected_keystrokes = {
+        {'shift','4'}, {'shift','6'},
+      },
       filetype = 'python',
     },
     -- Exercise 6: Use g_ to jump to last non-blank character
@@ -172,6 +187,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 10 } },
+      },
+      expected_keystrokes = {
+        {'g'}, {'shift','-'},
       },
       filetype = 'text',
     },

@@ -69,6 +69,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 15 } },
       },
+      expected_keystrokes = {
+        {'w'}, {'w'},
+      },
       filetype = 'lua',
     },
     -- Exercise 2: Use b to jump backward
@@ -105,6 +108,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 15 } },
       },
+      expected_keystrokes = {
+        {'b'}, {'b'}, {'b'}, {'b'},
+      },
       filetype = 'lua',
     },
     -- Exercise 3: Use e to jump to end of 'width'
@@ -126,6 +132,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 15 } },
+      },
+      expected_keystrokes = {
+        {'e'}, {'e'}, {'e'}, {'e'}, {'e'},
       },
       filetype = 'lua',
     },
@@ -156,6 +165,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 13 } },
       },
+      expected_keystrokes = {
+        {'shift','w'}, {'shift','w'}, {'shift','w'},
+      },
       filetype = 'lua',
     },
     -- Exercise 5: Use ge to jump backward to end of previous word
@@ -179,6 +191,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 32 } },
       },
+      expected_keystrokes = {
+        {'g'}, {'e'},
+      },
       filetype = 'lua',
     },
     -- Exercise 6: Use B (big WORD backward)
@@ -201,6 +216,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 7 } },
       },
+      expected_keystrokes = {
+        {'shift','b'}, {'shift','b'},
+      },
       filetype = 'lua',
     },
     -- Exercise 7: Use E to jump to end of big WORD
@@ -220,6 +238,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 36 } },
+      },
+      expected_keystrokes = {
+        {'shift','e'},
       },
       filetype = 'lua',
     },
@@ -246,6 +267,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 25 } },
+      },
+      expected_keystrokes = {
+        {'g'}, {'shift','e'},
       },
       filetype = 'lua',
     },

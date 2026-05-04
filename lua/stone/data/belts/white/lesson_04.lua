@@ -71,6 +71,9 @@ return {
           'let city = "Portland"',
         } },
       },
+      expected_keystrokes = {
+        {'shift','a'}, {';'}, {'escape'},
+      },
       filetype = 'javascript',
     },
     -- Exercise 2: Append semicolons to all three lines
@@ -93,6 +96,13 @@ return {
           'let age = 30;',
           'let city = "Portland";',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','a'}, {';'}, {'escape'},
+        {'j'},
+        {'shift','a'}, {';'}, {'escape'},
+        {'j'},
+        {'shift','a'}, {';'}, {'escape'},
       },
       filetype = 'javascript',
     },
@@ -122,6 +132,15 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'o'},
+        {'space'}, {'space'},
+        {'r'}, {'e'}, {'t'}, {'u'}, {'r'}, {'n'}, {'space'},
+        {'m'}, {'s'}, {'g'}, {'space'},
+        {'.'}, {'.'}, {'space'},
+        {'n'}, {'a'}, {'m'}, {'e'},
+        {'escape'},
+      },
       filetype = 'lua',
     },
     -- Exercise 4: Open line above and type comment
@@ -146,6 +165,13 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'shift','o'},
+        {'-'}, {'-'}, {'space'},
+        {'shift','g'}, {'r'}, {'e'}, {'e'}, {'t'}, {'i'}, {'n'}, {'g'}, {'space'},
+        {'f'}, {'u'}, {'n'}, {'c'}, {'t'}, {'i'}, {'o'}, {'n'},
+        {'escape'},
+      },
       filetype = 'lua',
     },
     -- Exercise 5: Insert "export " at start of line 1
@@ -166,6 +192,11 @@ return {
           'export const API = "/api"',
           'const TIMEOUT = 5000',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','i'},
+        {'e'}, {'x'}, {'p'}, {'o'}, {'r'}, {'t'}, {'space'},
+        {'escape'},
       },
       filetype = 'javascript',
     },
@@ -189,6 +220,15 @@ return {
           'export const TIMEOUT = 5000',
         } },
       },
+      expected_keystrokes = {
+        {'shift','i'},
+        {'e'}, {'x'}, {'p'}, {'o'}, {'r'}, {'t'}, {'space'},
+        {'escape'},
+        {'j'},
+        {'shift','i'},
+        {'e'}, {'x'}, {'p'}, {'o'}, {'r'}, {'t'}, {'space'},
+        {'escape'},
+      },
       filetype = 'javascript',
     },
     -- Exercise 7: Use 'a' to insert missing letter
@@ -207,6 +247,9 @@ return {
       },
       validation = {
         { type = 'buffer_match', expected = { 'Hello world' } },
+      },
+      expected_keystrokes = {
+        {'a'}, {'e'}, {'escape'},
       },
       filetype = 'text',
     },
@@ -231,6 +274,15 @@ return {
           '  <li>Third item</li>',
           '</ul>',
         } },
+      },
+      expected_keystrokes = {
+        {'o'},
+        {'space'}, {'space'},
+        {'shift',','}, {'l'}, {'i'}, {'shift','.'},
+        {'shift','t'}, {'h'}, {'i'}, {'r'}, {'d'}, {'space'},
+        {'i'}, {'t'}, {'e'}, {'m'},
+        {'shift',','}, {'/'}, {'l'}, {'i'}, {'shift','.'},
+        {'escape'},
       },
       filetype = 'html',
     },

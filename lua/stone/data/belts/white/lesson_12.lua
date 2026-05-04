@@ -97,6 +97,11 @@ return {
           'return M',
         } },
       },
+      expected_keystrokes = {
+        {'4'}, {'shift','g'},
+        {'l'}, {'l'},
+        {'x'}, {'p'},
+      },
       filetype = 'lua',
     },
     -- Exercise 2: Fix 'nme' -> 'name' on line 6
@@ -131,6 +136,11 @@ return {
           'return M',
         } },
       },
+      expected_keystrokes = {
+        {'6'}, {'shift','g'},
+        {'w'},
+        {'a'}, {'a'}, {'escape'},
+      },
       filetype = 'lua',
     },
     -- Exercise 3: Delete the DEBUG print on line 4
@@ -155,6 +165,10 @@ return {
           '  return result',
           'end',
         } },
+      },
+      expected_keystrokes = {
+        {'4'}, {'shift','g'},
+        {'d'}, {'d'},
       },
       filetype = 'lua',
     },
@@ -188,6 +202,13 @@ return {
           'return M -- v1.0',
         } },
       },
+      expected_keystrokes = {
+        {'shift','g'},
+        {'shift','a'},
+        {'space'}, {'-'}, {'-'}, {'space'},
+        {'v'}, {'1'}, {'.'}, {'0'},
+        {'escape'},
+      },
       filetype = 'lua',
     },
     -- Exercise 5: Delete blank line and debug/verbose lines
@@ -214,6 +235,10 @@ return {
           'retries = 3',
         } },
       },
+      expected_keystrokes = {
+        {'3'}, {'shift','g'},
+        {'d'}, {'d'}, {'d'}, {'d'}, {'d'}, {'d'},
+      },
       filetype = 'lua',
     },
     -- Exercise 6: Use search to find 'TODO' and delete that line
@@ -238,6 +263,12 @@ return {
           '  return result',
           'end',
         } },
+      },
+      expected_keystrokes = {
+        {'/'},
+        {'shift','t'}, {'shift','o'}, {'shift','d'}, {'shift','o'},
+        {'enter'},
+        {'d'}, {'d'},
       },
       filetype = 'lua',
     },
@@ -271,6 +302,15 @@ return {
           '',
           'return M',
         } },
+      },
+      expected_keystrokes = {
+        {'g'}, {'g'},
+        {'shift','o'},
+        {'-'}, {'-'}, {'space'},
+        {'shift','m'}, {'o'}, {'d'}, {'u'}, {'l'}, {'e'},
+        {'shift',';'}, {'space'},
+        {'h'}, {'a'}, {'n'}, {'d'}, {'l'}, {'e'}, {'r'}, {'s'},
+        {'escape'},
       },
       filetype = 'lua',
     },

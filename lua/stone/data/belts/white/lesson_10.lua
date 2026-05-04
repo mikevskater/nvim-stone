@@ -79,6 +79,11 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 5, col = 16 } },
       },
+      expected_keystrokes = {
+        {'/'},
+        {'e'}, {'r'}, {'r'}, {'o'}, {'r'},
+        {'enter'},
+      },
       filetype = 'lua',
     },
     -- Exercise 2: /config<CR>
@@ -104,6 +109,11 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 8, col = 17 } },
       },
+      expected_keystrokes = {
+        {'/'},
+        {'c'}, {'o'}, {'n'}, {'f'}, {'i'}, {'g'},
+        {'enter'},
+      },
       filetype = 'lua',
     },
     -- Exercise 3: Search then n to next match
@@ -122,6 +132,12 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 9, col = 4 } },
+      },
+      expected_keystrokes = {
+        {'/'},
+        {'c'}, {'o'}, {'n'}, {'f'}, {'i'}, {'g'},
+        {'enter'},
+        {'n'},
       },
       filetype = 'lua',
     },
@@ -147,6 +163,12 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 8, col = 17 } },
       },
+      expected_keystrokes = {
+        {'/'},
+        {'c'}, {'o'}, {'n'}, {'f'}, {'i'}, {'g'},
+        {'enter'},
+        {'n'}, {'shift','n'},
+      },
       filetype = 'lua',
     },
     -- Exercise 5: * to search word under cursor
@@ -165,6 +187,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 2, col = 4 } },
+      },
+      expected_keystrokes = {
+        {'shift','8'},
       },
       filetype = 'text',
     },
@@ -185,6 +210,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 2, col = 4 } },
+      },
+      expected_keystrokes = {
+        {'shift','3'},
       },
       filetype = 'text',
     },
@@ -208,6 +236,11 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 5, col = 22 } },
+      },
+      expected_keystrokes = {
+        {'shift','/'},
+        {'m'}, {'s'}, {'g'},
+        {'enter'},
       },
       filetype = 'lua',
     },

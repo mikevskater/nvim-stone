@@ -64,6 +64,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 5 } },
       },
+      expected_keystrokes = {
+        {'j'}, {'j'}, {'j'}, {'j'},
+      },
       filetype = 'text',
     },
     -- Exercise 2: Move right 10 columns with l
@@ -82,6 +85,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 10 } },
       },
+      expected_keystrokes = {
+        {'l'}, {'l'}, {'l'}, {'l'}, {'l'}, {'l'}, {'l'}, {'l'}, {'l'}, {'l'},
+      },
       filetype = 'text',
     },
     -- Exercise 3: Move up 5 lines with k
@@ -99,6 +105,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1 } },
       },
+      expected_keystrokes = {
+        {'k'}, {'k'}, {'k'}, {'k'}, {'k'},
+      },
       filetype = 'lua',
     },
     -- Exercise 4: Move left 10 columns with h
@@ -115,6 +124,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 5 } },
+      },
+      expected_keystrokes = {
+        {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'},
       },
       filetype = 'text',
     },
@@ -134,6 +146,10 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 3, col = 4 } },
       },
+      expected_keystrokes = {
+        {'j'}, {'j'},
+        {'l'}, {'l'}, {'l'}, {'l'},
+      },
       filetype = 'text',
     },
     -- Exercise 6: Navigate from {6,0} to {2,8}
@@ -152,6 +168,10 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 2, col = 8 } },
       },
+      expected_keystrokes = {
+        {'k'}, {'k'}, {'k'}, {'k'},
+        {'l'}, {'l'}, {'l'}, {'l'}, {'l'}, {'l'}, {'l'}, {'l'},
+      },
       filetype = 'lua',
     },
     -- Exercise 7: Navigate from {4,20} to {1,0}
@@ -169,6 +189,11 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 0 } },
+      },
+      expected_keystrokes = {
+        {'k'}, {'k'}, {'k'},
+        {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'},
+        {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'}, {'h'},
       },
       filetype = 'text',
     },

@@ -75,6 +75,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 0 } },
       },
+      expected_keystrokes = {
+        {'g'}, {'g'},
+      },
       filetype = 'lua',
     },
     -- Exercise 2: G to last line
@@ -91,6 +94,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 10, col = 0 } },
+      },
+      expected_keystrokes = {
+        {'shift','g'},
       },
       filetype = 'lua',
     },
@@ -109,6 +115,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 6, col = 0 } },
       },
+      expected_keystrokes = {
+        {'6'}, {'shift','g'},
+      },
       filetype = 'lua',
     },
     -- Exercise 4: 12G in a longer file
@@ -125,6 +134,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 12, col = 0 } },
+      },
+      expected_keystrokes = {
+        {'1'}, {'2'}, {'shift','g'},
       },
       filetype = 'python',
     },
@@ -144,6 +156,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 7, col = 0 } },
       },
+      expected_keystrokes = {
+        {'g'}, {'g'}, {'7'}, {'shift','g'},
+      },
       filetype = 'python',
     },
     -- Exercise 6: :{n} command-line alternative
@@ -161,6 +176,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 14, col = 0 } },
+      },
+      expected_keystrokes = {
+        {'shift',';'}, {'1'}, {'4'}, {'enter'},
       },
       filetype = 'python',
     },

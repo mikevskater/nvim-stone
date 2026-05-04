@@ -77,6 +77,9 @@ return {
       validation = {
         { type = 'buffer_match', expected = C.yaml_doc },
       },
+      expected_keystrokes = {
+        {'d'}, {'d'}, {'u'},
+      },
       filetype = 'yaml',
     },
     -- Exercise 2: Delete two lines then undo both
@@ -105,6 +108,9 @@ return {
       },
       validation = {
         { type = 'buffer_match', expected = C.python_imports },
+      },
+      expected_keystrokes = {
+        {'d'}, {'d'}, {'d'}, {'d'}, {'u'}, {'u'},
       },
       filetype = 'python',
     },
@@ -143,6 +149,9 @@ return {
           'timeout = 30',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'d'}, {'u'}, {'ctrl','r'},
+      },
       filetype = 'text',
     },
     -- Exercise 4: Delete a character then undo
@@ -165,6 +174,9 @@ return {
       },
       validation = {
         { type = 'buffer_match', expected = { 'Hello world' } },
+      },
+      expected_keystrokes = {
+        {'x'}, {'u'},
       },
       filetype = 'text',
     },
@@ -193,6 +205,10 @@ return {
       },
       validation = {
         { type = 'buffer_match', expected = C.config },
+      },
+      expected_keystrokes = {
+        {'d'}, {'d'}, {'d'}, {'d'}, {'d'}, {'d'},
+        {'u'}, {'u'}, {'u'},
       },
       filetype = 'text',
     },
@@ -233,6 +249,9 @@ return {
       },
       validation = {
         { type = 'buffer_match', expected = C.lua_fn },
+      },
+      expected_keystrokes = {
+        {'d'}, {'d'}, {'u'}, {'ctrl','r'}, {'u'},
       },
       filetype = 'lua',
     },

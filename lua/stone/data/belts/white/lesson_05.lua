@@ -69,6 +69,9 @@ return {
       validation = {
         { type = 'buffer_match', expected = { 'hello world' } },
       },
+      expected_keystrokes = {
+        {'l'}, {'x'},
+      },
       filetype = 'text',
     },
     -- Exercise 2: Delete extra 'o' in 'proogramming'
@@ -86,6 +89,9 @@ return {
       validation = {
         { type = 'buffer_match', expected = { 'programming is fun' } },
       },
+      expected_keystrokes = {
+        {'l'}, {'l'}, {'x'},
+      },
       filetype = 'text',
     },
     -- Exercise 3: Delete extra 'r' in 'learrning'
@@ -102,6 +108,9 @@ return {
       },
       validation = {
         { type = 'buffer_match', expected = { 'learning Vim rocks' } },
+      },
+      expected_keystrokes = {
+        {'l'}, {'l'}, {'l'}, {'x'},
       },
       filetype = 'text',
     },
@@ -128,6 +137,9 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'d'},
+      },
       filetype = 'lua',
     },
     -- Exercise 5: Use X to delete the character before cursor
@@ -145,6 +157,9 @@ return {
       },
       validation = {
         { type = 'buffer_match', expected = { 'b = 1' } },
+      },
+      expected_keystrokes = {
+        {'shift','x'},
       },
       filetype = 'text',
     },
@@ -168,6 +183,9 @@ return {
           'phone: 555-1234',
           'notes: REDACTED CONTENT HERE',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','d'},
       },
       filetype = 'text',
     },
@@ -193,6 +211,9 @@ return {
           'debug = true  ',
           'verbose = false',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','d'},
       },
       filetype = 'lua',
     },

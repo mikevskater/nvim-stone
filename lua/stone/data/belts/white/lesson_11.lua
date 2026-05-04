@@ -79,6 +79,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 4, col = 0 } },
       },
+      expected_keystrokes = {
+        {'shift',']'},
+      },
       filetype = 'lua',
     },
     -- Exercise 2: } from blank line to next blank line
@@ -96,6 +99,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 8, col = 0 } },
+      },
+      expected_keystrokes = {
+        {'shift',']'},
       },
       filetype = 'lua',
     },
@@ -115,6 +121,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 4, col = 0 } },
       },
+      expected_keystrokes = {
+        {'shift','['},
+      },
       filetype = 'lua',
     },
     -- Exercise 4: } with Python classes
@@ -132,6 +141,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 4, col = 0 } },
+      },
+      expected_keystrokes = {
+        {'shift',']'},
       },
       filetype = 'python',
     },
@@ -160,6 +172,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 28 } },
       },
+      expected_keystrokes = {
+        {'shift','0'},
+      },
       filetype = 'text',
     },
     -- Exercise 6: ( backward to previous sentence
@@ -178,6 +193,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 0 } },
+      },
+      expected_keystrokes = {
+        {'shift','9'},
       },
       filetype = 'text',
     },
