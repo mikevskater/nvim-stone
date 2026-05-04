@@ -17,7 +17,7 @@ local progress_path
 ---@return table
 local function empty_state()
   return {
-    version = 1,
+    version = 2,
     profile = {
       total_xp = 0,
       level = 1,
@@ -35,7 +35,23 @@ local function empty_state()
     badges = {},
     spaced_rep = {},
     daily = nil,
+    keyboard_stats = {
+      misses_by_key = {},
+      hits_by_key = {},
+      total_attempts = 0,
+    },
   }
+end
+
+---Forward-fill any missing top-level fields with current defaults so older
+---progress files load cleanly. `vim.tbl_deep_extend('keep', ...)` keeps every
+---value from `data`, only inserting from defaults where the key is absent.
+---@param data table loaded progress
+---@return table migrated
+local function migrate(data)
+  data = vim.tbl_deep_extend('keep', data, empty_state())
+  data.version = 2
+  return data
 end
 
 ---Initialize paths. Called once on setup.
@@ -66,7 +82,7 @@ function M.load()
     return empty_state(), true
   end
 
-  return data, false
+  return migrate(data), false
 end
 
 ---Save progress to disk with atomic write.
