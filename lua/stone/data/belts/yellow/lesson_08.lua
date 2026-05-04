@@ -84,6 +84,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'shift','`'},
+      },
       filetype = 'python',
     },
     -- 2. 3~ — toggle multiple chars
@@ -105,6 +108,9 @@ return {
           'status = "loading"',
           'mode = "ACTIVE"',
         } },
+      },
+      expected_keystrokes = {
+        {'7'}, {'shift','`'},
       },
       filetype = 'python',
     },
@@ -128,6 +134,9 @@ return {
           'local request_timeout = 5000',
           'local base_url = "https://api.example.com"',
         } },
+      },
+      expected_keystrokes = {
+        {'g'}, {'shift','u'}, {'i'}, {'w'},
       },
       filetype = 'lua',
     },
@@ -154,6 +163,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'g'}, {'shift','u'}, {'i'}, {'w'},
+      },
       filetype = 'typescript',
     },
     -- 5. guiw — lowercase word
@@ -178,6 +190,9 @@ return {
           '  .where("active", true);',
         } },
       },
+      expected_keystrokes = {
+        {'g'}, {'u'}, {'i'}, {'w'},
+      },
       filetype = 'javascript',
     },
     -- 6. gUU — uppercase entire line
@@ -197,6 +212,9 @@ return {
           'SELECT ID, NAME, EMAIL FROM USERS WHERE ACTIVE = TRUE;',
         } },
       },
+      expected_keystrokes = {
+        {'g'}, {'shift','u'}, {'shift','u'},
+      },
       filetype = 'sql',
     },
     -- 7. guu — lowercase entire line
@@ -215,6 +233,9 @@ return {
           'title: my project config',
           'version: 1.0.0',
         } },
+      },
+      expected_keystrokes = {
+        {'g'}, {'u'}, {'u'},
       },
       filetype = 'yaml',
     },

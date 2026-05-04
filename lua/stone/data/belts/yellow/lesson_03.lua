@@ -95,6 +95,9 @@ return {
           ');',
         } },
       },
+      expected_keystrokes = {
+        {'y'}, {'y'}, {'p'},
+      },
       filetype = 'sql',
     },
     -- 2. yyp — duplicate line (reinforce)
@@ -117,6 +120,9 @@ return {
           '  align-items: center;',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'y'}, {'p'},
       },
       filetype = 'css',
     },
@@ -141,6 +147,12 @@ return {
           'local my_config = {}',
         } },
       },
+      expected_keystrokes = {
+        {'y'}, {'e'},
+        {'2'}, {'j'},
+        {'f'}, {'shift','-'},
+        {'p'},
+      },
       filetype = 'lua',
     },
     -- 4. yyP — paste above
@@ -163,6 +175,9 @@ return {
           '  <li>Second item</li>',
           '</ul>',
         } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'y'}, {'shift','p'},
       },
       filetype = 'html',
     },
@@ -187,6 +202,11 @@ return {
           '    let sum = sum.abs();',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'y'},
+        {'k'}, {'k'},
+        {'p'},
       },
       filetype = 'rust',
     },
@@ -213,6 +233,12 @@ return {
           '  json.NewEncoder(w).Encode(data)r.URL.Path)',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'shift','4'},
+        {'2'}, {'j'},
+        {'shift','4'},
+        {'p'},
       },
       filetype = 'go',
     },
@@ -244,6 +270,11 @@ return {
           '    logging.basicConfig()',
           '    return os.getcwd()',
         } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'y'},
+        {'j'},
+        {'p'},
       },
       filetype = 'python',
     },

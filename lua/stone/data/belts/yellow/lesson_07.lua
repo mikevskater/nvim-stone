@@ -64,6 +64,9 @@ return {
         --  c(0)...)(45);(46)
         { type = 'cursor_position', expected = { row = 1, col = 45 } },
       },
+      expected_keystrokes = {
+        {'f'}, {'shift','0'},
+      },
       filetype = 'javascript',
     },
     -- 2. t,;; — till comma with repeats (KEEP)
@@ -82,6 +85,10 @@ return {
         -- 'SELECT id, name, email, created_at FROM users;'
         --  commas at 9, 15, 22 — t,;; lands BEFORE 3rd comma at col 21
         { type = 'cursor_position', expected = { row = 1, col = 21 } },
+      },
+      expected_keystrokes = {
+        {'t'}, {','},
+        {';'}, {';'},
       },
       filetype = 'sql',
     },
@@ -102,6 +109,10 @@ return {
         -- quotes at cols 12, 18, 29, 44 — last quote is at col 44
         { type = 'cursor_position', expected = { row = 1, col = 44 } },
       },
+      expected_keystrokes = {
+        {'f'}, {'shift','\''},
+        {';'}, {';'}, {';'},
+      },
       filetype = 'javascript',
     },
     -- 4. F( — backward find (KEEP)
@@ -120,6 +131,9 @@ return {
         -- 'const handler = createMiddleware(authConfig, options);'
         --  ((32)
         { type = 'cursor_position', expected = { row = 1, col = 32 } },
+      },
+      expected_keystrokes = {
+        {'shift','f'}, {'shift','9'},
       },
       filetype = 'javascript',
     },
@@ -140,6 +154,9 @@ return {
         -- t) lands on 'e' of True at col 45
         { type = 'cursor_position', expected = { row = 1, col = 45 } },
       },
+      expected_keystrokes = {
+        {'t'}, {'shift','0'},
+      },
       filetype = 'python',
     },
     -- 6. f; then , — reverse find (NEW)
@@ -158,6 +175,11 @@ return {
         --  ;(22) ;(36) ;(54)
         -- f;;; -> col 54 (third ;), then , -> col 36 (second ;)
         { type = 'cursor_position', expected = { row = 1, col = 36 } },
+      },
+      expected_keystrokes = {
+        {'f'}, {';'},
+        {';'}, {';'},
+        {','},
       },
       filetype = 'css',
     },
@@ -179,6 +201,9 @@ return {
         { type = 'buffer_match', expected = {
           'const items = [, "banana", "cherry", "date"];',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'t'}, {','},
       },
       filetype = 'javascript',
     },

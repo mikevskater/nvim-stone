@@ -97,6 +97,9 @@ return {
           '</div>',
         } },
       },
+      expected_keystrokes = {
+        {'shift','j'},
+      },
       filetype = 'html',
     },
     -- 2. J — join (reinforce, different context)
@@ -118,6 +121,9 @@ return {
           '  retries: 3,',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','j'},
       },
       filetype = 'javascript',
     },
@@ -142,6 +148,9 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'shift','.'}, {'shift','.'},
+      },
       filetype = 'lua',
     },
     -- 4. << — dedent
@@ -163,6 +172,9 @@ return {
           '        return result',
           '    return None',
         } },
+      },
+      expected_keystrokes = {
+        {'shift',','}, {'shift',','},
       },
       filetype = 'python',
     },
@@ -186,6 +198,9 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'g'}, {'shift','j'},
+      },
       filetype = 'lua',
     },
     -- 6. 3>> — indent 3 lines at once
@@ -207,6 +222,9 @@ return {
           '    headers = get_headers()',
           '    return Response(status, headers, body)',
         } },
+      },
+      expected_keystrokes = {
+        {'3'}, {'shift','.'}, {'shift','.'},
       },
       filetype = 'python',
     },
@@ -237,6 +255,12 @@ return {
           '    log.info(result)',
           'end',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','j'},
+        {'.'},
+        {'j'},
+        {'shift','.'}, {'shift','.'},
       },
       filetype = 'lua',
     },

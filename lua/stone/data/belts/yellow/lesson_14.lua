@@ -113,6 +113,11 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'d'},
+        {'j'},
+        {'p'},
+      },
       filetype = 'lua',
     },
     -- 2. >> + j. — fix indentation
@@ -148,6 +153,12 @@ return {
           '    return validated',
         } },
       },
+      expected_keystrokes = {
+        {'shift','.'}, {'shift','.'},
+        {'j'}, {'.'},
+        {'j'}, {'.'},
+        {'j'}, {'.'},
+      },
       filetype = 'python',
     },
     -- 3. J + . — join split statement
@@ -169,6 +180,9 @@ return {
           '  verbose = false,',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','j'}, {'.'},
       },
       filetype = 'lua',
     },
@@ -204,6 +218,11 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'d'},
+        {'j'},
+        {'.'}, {'.'},
+      },
       filetype = 'javascript',
     },
     -- 5. dd + p — swap two lines
@@ -227,6 +246,11 @@ return {
           '  connect_db()',
           'end',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'d'},
+        {'k'}, {'k'},
+        {'p'},
       },
       filetype = 'lua',
     },
@@ -291,6 +315,13 @@ return {
           '    result = transform(tmp)',
           '    return result',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'d'},
+        {'shift','.'}, {'shift','.'},
+        {'j'}, {'j'},
+        {'d'}, {'d'},
+        {'shift','j'},
       },
       filetype = 'python',
     },

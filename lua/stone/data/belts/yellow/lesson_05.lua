@@ -88,6 +88,9 @@ return {
         --  f(0)o(1)r(2) (3)i(4)t(5)e(6)m(7) (8)i(9)n(10) (11)s(12)
         { type = 'cursor_position', expected = { row = 1, col = 12 } },
       },
+      expected_keystrokes = {
+        {'3'}, {'w'},
+      },
       filetype = 'python',
     },
     -- 2. 4w — jump 4 words (reinforce)
@@ -107,6 +110,9 @@ return {
         -- 'const result = await fetch(url).then(res => res.json()).catch(handleError);'
         --  c(0)o(1)n(2)s(3)t(4) (5)r(6)e(7)s(8)u(9)l(10)t(11) (12)=(13) (14)a(15)w(16)a(17)i(18)t(19) (20)f(21)
         { type = 'cursor_position', expected = { row = 1, col = 21 } },
+      },
+      expected_keystrokes = {
+        {'4'}, {'w'},
       },
       filetype = 'javascript',
     },
@@ -129,6 +135,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'2'}, {'d'}, {'d'},
+      },
       filetype = 'rust',
     },
     -- 4. 5j (KEEP — already fixed)
@@ -145,6 +154,9 @@ return {
       validation = {
         -- Line 1 + 5j = line 6 = 'return query;'
         { type = 'cursor_position', expected = { row = 6, col = 0 } },
+      },
+      expected_keystrokes = {
+        {'5'}, {'j'},
       },
       filetype = 'javascript',
     },
@@ -164,6 +176,9 @@ return {
           'def validate(data):',
           '    return data.is_valid()',
         } },
+      },
+      expected_keystrokes = {
+        {'3'}, {'d'}, {'d'},
       },
       filetype = 'python',
     },
@@ -188,6 +203,11 @@ return {
           '---',
         } },
       },
+      expected_keystrokes = {
+        {'y'}, {'y'},
+        {'2'}, {'j'},
+        {'3'}, {'p'},
+      },
       filetype = 'yaml',
     },
     -- 7. d3w — operator + counted motion
@@ -208,6 +228,9 @@ return {
         { type = 'buffer_match', expected = {
           'local result = four',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'3'}, {'w'},
       },
       filetype = 'lua',
     },

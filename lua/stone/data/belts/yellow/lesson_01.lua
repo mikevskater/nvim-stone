@@ -107,6 +107,9 @@ return {
           '    return filtered',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'w'},
+      },
       filetype = 'python',
     },
     -- 2. dw — delete a word (reinforce, different context)
@@ -134,6 +137,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'w'},
+      },
       filetype = 'javascript',
     },
     -- 3. dd — delete entire line
@@ -156,6 +162,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'d'},
+      },
       filetype = 'javascript',
     },
     -- 4. dd — delete blank line (reinforce)
@@ -177,6 +186,9 @@ return {
           '  verbose = false,',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'d'},
       },
       filetype = 'lua',
     },
@@ -201,6 +213,9 @@ return {
           '  age: number;',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','d'},
       },
       filetype = 'typescript',
     },
@@ -227,6 +242,9 @@ return {
           '      - "8080:80"',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'shift','4'},
+      },
       filetype = 'yaml',
     },
     -- 7. db — delete word backward
@@ -251,6 +269,9 @@ return {
           '    timeout: u64,',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'b'},
       },
       filetype = 'rust',
     },
@@ -287,6 +308,9 @@ return {
           '  return result',
           'end',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'f'}, {'shift','-'}, {'j'}, {'d'}, {'d'},
       },
       filetype = 'lua',
     },

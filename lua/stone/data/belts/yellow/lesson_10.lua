@@ -84,6 +84,9 @@ return {
           '  workers: 4',
         } },
       },
+      expected_keystrokes = {
+        {'ctrl','a'},
+      },
       filetype = 'yaml',
     },
     -- 2. Ctrl-x twice — decrement (KEEP, cursor fixed)
@@ -105,6 +108,9 @@ return {
           '  batch_size = 100,',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'ctrl','x'}, {'ctrl','x'},
       },
       filetype = 'lua',
     },
@@ -129,6 +135,10 @@ return {
           'DB_POOL_SIZE=10',
         } },
       },
+      expected_keystrokes = {
+        {'5'}, {'0'}, {'0'}, {'0'},
+        {'ctrl','a'},
+      },
       filetype = 'text',
     },
     -- 4. Ctrl-x — simple decrement (NEW)
@@ -152,6 +162,9 @@ return {
           'console.log(selected);',
         } },
       },
+      expected_keystrokes = {
+        {'ctrl','x'},
+      },
       filetype = 'javascript',
     },
     -- 5. 10<C-a> — counted increment (NEW)
@@ -171,6 +184,10 @@ return {
           'VERSION_MINOR = 14',
           'VERSION_PATCH = 0',
         } },
+      },
+      expected_keystrokes = {
+        {'1'}, {'0'},
+        {'ctrl','a'},
       },
       filetype = 'python',
     },
@@ -193,6 +210,10 @@ return {
           '  write_timeout = 1000,',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'1'}, {'0'}, {'0'},
+        {'ctrl','x'},
       },
       filetype = 'lua',
     },

@@ -82,6 +82,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'r'}, {'m'},
+      },
       filetype = 'go',
     },
     -- 2. r — fix operator (different context)
@@ -104,6 +107,9 @@ return {
           'final = total * 1.1',
         } },
       },
+      expected_keystrokes = {
+        {'r'}, {'-'},
+      },
       filetype = 'python',
     },
     -- 3. r — fix typo'd digit (reinforce)
@@ -125,6 +131,9 @@ return {
           'const MAX_COUNT = 100;',
           'const MIN_COUNT = 10;',
         } },
+      },
+      expected_keystrokes = {
+        {'r'}, {'0'},
       },
       filetype = 'javascript',
     },
@@ -156,6 +165,11 @@ return {
           'local is_visible = false',
         } },
       },
+      expected_keystrokes = {
+        {'r'}, {'u'},
+        {'l'},
+        {'r'}, {'e'},
+      },
       filetype = 'lua',
     },
     -- 5. R — replace mode (simple)
@@ -178,6 +192,11 @@ return {
           '[2024-01-15 09:23:42] ERROR Failed to reconnect',
         } },
       },
+      expected_keystrokes = {
+        {'shift','r'},
+        {'shift','i'}, {'shift','n'}, {'shift','f'}, {'shift','o'},
+        {'escape'},
+      },
       filetype = 'text',
     },
     -- 6. R — replace mode (reinforce)
@@ -198,6 +217,11 @@ return {
           'FROM users',
           'WHERE active = true;',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','r'},
+        {'shift','s'}, {'shift','e'}, {'shift','l'}, {'shift','e'}, {'shift','c'}, {'shift','t'},
+        {'escape'},
       },
       filetype = 'sql',
     },
@@ -231,6 +255,11 @@ return {
           'import { useEffect } from "react";',
           'import { useMemo } from "react";',
         } },
+      },
+      expected_keystrokes = {
+        {'r'}, {'e'},
+        {'j'}, {'h'},
+        {'r'}, {'m'},
       },
       filetype = 'typescript',
     },

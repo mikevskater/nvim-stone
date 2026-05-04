@@ -219,6 +219,9 @@ return {
           return { passed = false, message = string.format('Expected cursor past line 10, got line %d', row) }
         end } },
       },
+      expected_keystrokes = {
+        {'ctrl','d'},
+      },
       filetype = 'lua',
     },
     -- 2. Ctrl-u — half page up
@@ -240,6 +243,9 @@ return {
           end
           return { passed = false, message = string.format('Expected cursor before line 22, got line %d', row) }
         end } },
+      },
+      expected_keystrokes = {
+        {'ctrl','u'},
       },
       filetype = 'lua',
     },
@@ -263,6 +269,9 @@ return {
           return { passed = false, message = string.format('Expected cursor past line 15, got line %d', row) }
         end } },
       },
+      expected_keystrokes = {
+        {'ctrl','f'},
+      },
       filetype = 'go',
     },
     -- 4. zz — center current line
@@ -280,6 +289,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 20, col = 2 } },
       },
+      expected_keystrokes = {
+        {'z'}, {'z'},
+      },
       filetype = 'javascript',
     },
     -- 5. zt — put current line at top
@@ -295,6 +307,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 15, col = 0 } },
+      },
+      expected_keystrokes = {
+        {'z'}, {'t'},
       },
       filetype = 'javascript',
     },
@@ -322,6 +337,9 @@ return {
           }
         end } },
       },
+      expected_keystrokes = {
+        {'shift','l'},
+      },
       filetype = 'elixir',
     },
     -- 7. M — jump to middle of screen
@@ -348,6 +366,9 @@ return {
             message = string.format('Expected cursor near middle (around line %d), got line %d', mid, row),
           }
         end } },
+      },
+      expected_keystrokes = {
+        {'shift','m'},
       },
       filetype = 'elixir',
     },
