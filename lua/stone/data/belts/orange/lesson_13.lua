@@ -121,6 +121,13 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift','\''},
+        {'d'}, {'a'}, {'s'}, {'h'}, {'b'}, {'o'}, {'a'}, {'r'}, {'d'},
+        {'-'},
+        {'s'}, {'e'}, {'r'}, {'v'}, {'i'}, {'c'}, {'e'},
+        {'escape'},
+      },
       filetype = 'json',
     },
     -- 2. ci" — change hostname
@@ -145,6 +152,15 @@ return {
           '  "protocol": "http"',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift','\''},
+        {'p'}, {'r'}, {'o'}, {'d'},
+        {'.'},
+        {'e'}, {'x'}, {'a'}, {'m'}, {'p'}, {'l'}, {'e'},
+        {'.'},
+        {'c'}, {'o'}, {'m'},
+        {'escape'},
       },
       filetype = 'json',
     },
@@ -187,6 +203,12 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'shift','['},
+        {'k'},
+        {'shift','4'},
+        {'x'},
+      },
       filetype = 'json',
     },
     -- 4. da{ — delete inner object (features)
@@ -206,6 +228,9 @@ return {
           '{',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'shift','['},
       },
       filetype = 'json',
     },
@@ -230,6 +255,18 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'['},
+        {'shift','\''},
+        {'s'}, {'t'}, {'a'}, {'b'}, {'l'}, {'e'},
+        {'shift','\''},
+        {','},
+        {'space'},
+        {'shift','\''},
+        {'p'}, {'r'}, {'o'}, {'d'}, {'u'}, {'c'}, {'t'}, {'i'}, {'o'}, {'n'},
+        {'shift','\''},
+        {'escape'},
+      },
       filetype = 'json',
     },
     -- 6. di[ — clear dependencies array (alt: di{ on object)
@@ -251,6 +288,9 @@ return {
           '  }',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'i'}, {'shift','['},
       },
       filetype = 'json',
     },
@@ -277,6 +317,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'d'}, {'k'}, {'k'}, {'p'},
+      },
       filetype = 'json',
     },
     -- 8. ci" — change token value
@@ -301,6 +344,11 @@ return {
           '  "expires": 3600',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift','\''},
+        {'shift','r'}, {'shift','e'}, {'shift','d'}, {'shift','a'}, {'shift','c'}, {'shift','t'}, {'shift','e'}, {'shift','d'},
+        {'escape'},
       },
       filetype = 'json',
     },

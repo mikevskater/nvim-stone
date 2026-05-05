@@ -100,6 +100,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'shift','v'}, {'j'}, {'d'},
+      },
       filetype = 'javascript',
     },
     -- 2. V2jd — delete three lines
@@ -120,6 +123,9 @@ return {
           '- milk',
           '- cheese',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','v'}, {'2'}, {'j'}, {'d'},
       },
       filetype = 'markdown',
     },
@@ -144,6 +150,9 @@ return {
           '    show_login_form()',
         } },
       },
+      expected_keystrokes = {
+        {'shift','v'}, {'j'}, {'shift','.'},
+      },
       filetype = 'python',
     },
     -- 4. V3j< — dedent four lines
@@ -166,6 +175,9 @@ return {
           '  timeout: 30',
           '  retries: 3',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','v'}, {'3'}, {'j'}, {'shift',','},
       },
       filetype = 'yaml',
     },
@@ -192,6 +204,9 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'shift','v'}, {'3'}, {'j'}, {'='},
+      },
       filetype = 'lua',
     },
     -- 6. VjjJ — join three lines
@@ -212,6 +227,9 @@ return {
           'local query = "SELECT id, name" .. " FROM users" .. " WHERE active = true"',
           'db:execute(query)',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','v'}, {'j'}, {'j'}, {'shift','j'},
       },
       filetype = 'lua',
     },
@@ -239,6 +257,10 @@ return {
           '    z = 3',
           '    return x + y + z',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','v'}, {'2'}, {'j'}, {'y'},
+        {'2'}, {'j'}, {'p'},
       },
       filetype = 'python',
     },

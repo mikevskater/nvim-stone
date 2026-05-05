@@ -109,6 +109,9 @@ return {
           '    return result',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'p'},
+      },
       filetype = 'python',
     },
     -- 2. dap — delete a paragraph (helper function)
@@ -134,6 +137,9 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'p'},
+      },
       filetype = 'lua',
     },
     -- 3. cis — change inner sentence
@@ -154,6 +160,18 @@ return {
         { type = 'buffer_match', expected = {
           'This function validates user input. Returns nil on failure. Use it in controllers.',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'s'},
+        {'shift','r'}, {'e'}, {'t'}, {'u'}, {'r'}, {'n'}, {'s'},
+        {'space'},
+        {'n'}, {'i'}, {'l'},
+        {'space'},
+        {'o'}, {'n'},
+        {'space'},
+        {'f'}, {'a'}, {'i'}, {'l'}, {'u'}, {'r'}, {'e'},
+        {'.'},
+        {'escape'},
       },
       filetype = 'text',
     },
@@ -178,6 +196,9 @@ return {
           '    return http.get(url).body',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'s'},
+      },
       filetype = 'python',
     },
     -- 5. yip — yank inner paragraph (cursor moves to start)
@@ -195,6 +216,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 3, col = 0 } },
       },
+      expected_keystrokes = {
+        {'y'}, {'i'}, {'p'},
+      },
       filetype = 'lua',
     },
     -- 6. yip — yank inner paragraph (prose)
@@ -211,6 +235,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 3, col = 0 } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'i'}, {'p'},
       },
       filetype = 'markdown',
     },
@@ -237,6 +264,9 @@ return {
           '',
           'end',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','.'}, {'i'}, {'p'},
       },
       filetype = 'lua',
     },

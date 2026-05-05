@@ -116,6 +116,13 @@ return {
           '};',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift','\''},
+        {'/'}, {'a'}, {'p'}, {'i'},
+        {'/'}, {'v'}, {'2'},
+        {'/'}, {'u'}, {'s'}, {'e'}, {'r'}, {'s'},
+        {'escape'},
+      },
       filetype = 'javascript',
     },
     -- 2. ci" — change nested string
@@ -140,6 +147,11 @@ return {
           '  level = "debug",',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift','\''},
+        {'d'}, {'e'}, {'b'}, {'u'}, {'g'},
+        {'escape'},
       },
       filetype = 'lua',
     },
@@ -169,6 +181,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'shift','['},
+      },
       filetype = 'rust',
     },
     -- 4. di{ — clear braces, keep them
@@ -188,6 +203,9 @@ return {
           'type User = {',
           '};',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'i'}, {'shift','['},
       },
       filetype = 'typescript',
     },
@@ -210,6 +228,9 @@ return {
           'timeout_ms = 3000',
           'base_url = "https://api.example.com"',
         } },
+      },
+      expected_keystrokes = {
+        {'g'}, {'shift','u'}, {'i'}, {'shift','w'},
       },
       filetype = 'python',
     },
@@ -239,6 +260,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'shift','`'},
+      },
       filetype = 'go',
     },
     -- 7. >ip — indent paragraph
@@ -265,6 +289,9 @@ return {
           '    return total * 1.08',
         } },
       },
+      expected_keystrokes = {
+        {'shift','.'}, {'i'}, {'p'},
+      },
       filetype = 'python',
     },
     -- 8. cit — change HTML tag content
@@ -288,6 +315,13 @@ return {
           '  <p>Old description goes here.</p>',
           '</div>',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'t'},
+        {'shift','g'}, {'e'}, {'t'}, {'t'}, {'i'}, {'n'}, {'g'},
+        {'space'},
+        {'shift','s'}, {'t'}, {'a'}, {'r'}, {'t'}, {'e'}, {'d'},
+        {'escape'},
       },
       filetype = 'html',
     },

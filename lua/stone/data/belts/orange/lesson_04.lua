@@ -93,6 +93,13 @@ return {
           '</header>',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'t'},
+        {'shift','g'}, {'e'}, {'t'}, {'t'}, {'i'}, {'n'}, {'g'},
+        {'space'},
+        {'shift','s'}, {'t'}, {'a'}, {'r'}, {'t'}, {'e'}, {'d'},
+        {'escape'},
+      },
       filetype = 'html',
     },
     -- 2. cit — change inner tag (button label)
@@ -115,6 +122,11 @@ return {
           '  <button type="submit">Submit</button>',
           '</div>',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'t'},
+        {'shift','s'}, {'u'}, {'b'}, {'m'}, {'i'}, {'t'},
+        {'escape'},
       },
       filetype = 'html',
     },
@@ -141,6 +153,15 @@ return {
           '</ul>',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'t'},
+        {'shift','r'}, {'e'}, {'v'}, {'i'}, {'e'}, {'w'},
+        {'space'},
+        {'p'}, {'u'}, {'l'}, {'l'},
+        {'space'},
+        {'r'}, {'e'}, {'q'}, {'u'}, {'e'}, {'s'}, {'t'}, {'s'},
+        {'escape'},
+      },
       filetype = 'html',
     },
     -- 4. dat — delete around tag (span)
@@ -161,6 +182,9 @@ return {
         { type = 'buffer_match', expected = {
           '<p>Status:  since 2024</p>',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'t'},
       },
       filetype = 'html',
     },
@@ -184,6 +208,9 @@ return {
           '   this action cannot be undone.',
           '</div>',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'t'},
       },
       filetype = 'html',
     },
@@ -209,6 +236,9 @@ return {
           '</footer>',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'t'},
+      },
       filetype = 'html',
     },
     -- 7. yit — yank inner tag (title)
@@ -227,6 +257,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 2, col = 9 } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'i'}, {'t'},
       },
       filetype = 'html',
     },
@@ -250,6 +283,11 @@ return {
           '  <a href="/home">Dashboard</a>',
           '</nav>',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'t'},
+        {'shift','d'}, {'a'}, {'s'}, {'h'}, {'b'}, {'o'}, {'a'}, {'r'}, {'d'},
+        {'escape'},
       },
       filetype = 'html',
     },

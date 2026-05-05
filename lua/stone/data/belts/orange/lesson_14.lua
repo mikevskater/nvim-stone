@@ -105,6 +105,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 3, col = 0 } },
       },
+      expected_keystrokes = {
+        {'g'}, {'q'}, {'i'}, {'p'},
+      },
       filetype = 'markdown',
     },
     -- 2. I# — add heading level
@@ -130,6 +133,11 @@ return {
           '',
           'All timeouts are specified in milliseconds.',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','i'},
+        {'shift','3'},
+        {'escape'},
       },
       filetype = 'markdown',
     },
@@ -159,6 +167,9 @@ return {
           '- Optional plugins:',
         } },
       },
+      expected_keystrokes = {
+        {'shift','.'}, {'i'}, {'p'},
+      },
       filetype = 'markdown',
     },
     -- 4. ci] — change markdown link text
@@ -179,6 +190,13 @@ return {
         { type = 'buffer_match', expected = {
           'See the [user manual](https://example.com/old-guide) for more details.',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'['},
+        {'u'}, {'s'}, {'e'}, {'r'},
+        {'space'},
+        {'m'}, {'a'}, {'n'}, {'u'}, {'a'}, {'l'},
+        {'escape'},
       },
       filetype = 'markdown',
     },
@@ -201,6 +219,19 @@ return {
         { type = 'buffer_match', expected = {
           'See the [official guide](https://example.com/manual) for more details.',
         } },
+      },
+      expected_keystrokes = {
+        {'f'}, {'shift','9'},
+        {'c'}, {'i'}, {'shift','9'},
+        {'h'}, {'t'}, {'t'}, {'p'}, {'s'},
+        {'shift',';'},
+        {'/'}, {'/'},
+        {'e'}, {'x'}, {'a'}, {'m'}, {'p'}, {'l'}, {'e'},
+        {'.'},
+        {'c'}, {'o'}, {'m'},
+        {'/'},
+        {'m'}, {'a'}, {'n'}, {'u'}, {'a'}, {'l'},
+        {'escape'},
       },
       filetype = 'markdown',
     },
@@ -225,6 +256,9 @@ return {
           '## Next steps',
         } },
       },
+      expected_keystrokes = {
+        {'shift','v'}, {'j'}, {'shift','.'},
+      },
       filetype = 'markdown',
     },
     -- 7. Ctrl-v + I — prepend to all table rows (create code block)
@@ -247,6 +281,12 @@ return {
           '    | Bob   | editor  |',
           '    | Carol | viewer  |',
         } },
+      },
+      expected_keystrokes = {
+        {'ctrl','v'}, {'3'}, {'j'},
+        {'shift','i'},
+        {'space'}, {'space'}, {'space'}, {'space'},
+        {'escape'},
       },
       filetype = 'markdown',
     },
@@ -285,6 +325,22 @@ return {
           '  <p>This is the card description.</p>',
           '</div>',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'t'},
+        {'shift','g'}, {'e'}, {'t'}, {'t'}, {'i'}, {'n'}, {'g'},
+        {'space'},
+        {'shift','s'}, {'t'}, {'a'}, {'r'}, {'t'}, {'e'}, {'d'},
+        {'escape'},
+        {'j'},
+        {'c'}, {'i'}, {'shift','\''},
+        {'/'},
+        {'i'}, {'m'}, {'g'},
+        {'/'},
+        {'h'}, {'e'}, {'r'}, {'o'},
+        {'.'},
+        {'p'}, {'n'}, {'g'},
+        {'escape'},
       },
       filetype = 'html',
     },

@@ -82,6 +82,13 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift','\''},
+        {'shift','p'}, {'e'}, {'r'}, {'m'}, {'i'}, {'s'}, {'s'}, {'i'}, {'o'}, {'n'},
+        {'space'},
+        {'d'}, {'e'}, {'n'}, {'i'}, {'e'}, {'d'},
+        {'escape'},
+      },
       filetype = 'rust',
     },
     -- 2. ci" — change inner double quotes (reinforce)
@@ -105,6 +112,13 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift','\''},
+        {'shift','h'}, {'e'}, {'l'}, {'l'}, {'o'},
+        {','}, {'space'},
+        {'shift','g'}, {'o'}, {'shift','1'},
+        {'escape'},
+      },
       filetype = 'go',
     },
     -- 3. da' — delete around single quotes
@@ -126,6 +140,9 @@ return {
           'role = ',
           'permissions = []',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'\''},
       },
       filetype = 'python',
     },
@@ -149,6 +166,11 @@ return {
           "puts 'starting server'",
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'\''},
+        {'r'}, {'e'}, {'a'}, {'d'}, {'y'},
+        {'escape'},
+      },
       filetype = 'ruby',
     },
     -- 5. di" — delete inner double quotes (clear)
@@ -171,6 +193,9 @@ return {
           'const BACKUP_PATH = "/tmp/backup";',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'i'}, {'shift','\''},
+      },
       filetype = 'javascript',
     },
     -- 6. di" — delete inner quotes (HTML attribute)
@@ -191,6 +216,9 @@ return {
         { type = 'buffer_match', expected = {
           '<input type="text" placeholder="" />',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'i'}, {'shift','\''},
       },
       filetype = 'html',
     },
@@ -213,6 +241,12 @@ return {
           'The current user is `displayName` and has admin access.',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'`'},
+        {'d'}, {'i'}, {'s'}, {'p'}, {'l'}, {'a'}, {'y'},
+        {'shift','n'}, {'a'}, {'m'}, {'e'},
+        {'escape'},
+      },
       filetype = 'markdown',
     },
     -- 8. ci` — change inner backticks (template literal)
@@ -233,6 +267,16 @@ return {
         { type = 'buffer_match', expected = {
           'const greeting = `Welcome, ${name}.`;',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'`'},
+        {'shift','w'}, {'e'}, {'l'}, {'c'}, {'o'}, {'m'}, {'e'},
+        {','}, {'space'},
+        {'shift','4'}, {'shift','['},
+        {'n'}, {'a'}, {'m'}, {'e'},
+        {'shift',']'},
+        {'.'},
+        {'escape'},
       },
       filetype = 'typescript',
     },

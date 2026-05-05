@@ -87,6 +87,11 @@ return {
           '    return f"{count} items found"',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'w'},
+        {'t'}, {'o'}, {'t'}, {'a'}, {'l'},
+        {'escape'},
+      },
       filetype = 'python',
     },
     -- 2. ciw — change inner word (reinforce)
@@ -109,6 +114,11 @@ return {
           '    home = os.getenv("HOME")',
           '    return temp',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'w'},
+        {'h'}, {'o'}, {'m'}, {'e'},
+        {'escape'},
       },
       filetype = 'python',
     },
@@ -134,6 +144,9 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'w'},
+      },
       filetype = 'lua',
     },
     -- 4. daw — delete a word (reinforce)
@@ -158,6 +171,9 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'w'},
+      },
       filetype = 'ruby',
     },
     -- 5. diW — delete inner WORD (punctuated token)
@@ -179,6 +195,9 @@ return {
           'const label =  || "Anonymous";',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'i'}, {'shift','w'},
+      },
       filetype = 'javascript',
     },
     -- 6. ciW — change inner WORD (replace dotted path)
@@ -199,6 +218,14 @@ return {
         { type = 'buffer_match', expected = {
           'const resource = getUser(42);',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift','w'},
+        {'g'}, {'e'}, {'t'},
+        {'shift','u'}, {'s'}, {'e'}, {'r'},
+        {'shift','9'}, {'4'}, {'2'}, {'shift','0'},
+        {';'},
+        {'escape'},
       },
       filetype = 'typescript',
     },
@@ -223,6 +250,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'shift','w'},
+      },
       filetype = 'go',
     },
     -- 8. yiw — yank inner word (and verify cursor stays at start)
@@ -241,6 +271,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 6 } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'i'}, {'w'},
       },
       filetype = 'lua',
     },

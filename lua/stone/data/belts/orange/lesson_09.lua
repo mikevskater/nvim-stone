@@ -103,6 +103,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { row = 2, col = 4 } },
       },
+      expected_keystrokes = {
+        {'v'}, {'e'}, {'o'}, {'b'}, {'y'},
+      },
       filetype = 'rust',
     },
     -- 2. o in Visual — swap to extend forward
@@ -129,6 +132,11 @@ return {
           '    return total',
         } },
       },
+      expected_keystrokes = {
+        {'v'}, {'e'}, {'o'},
+        {'shift','b'}, {'shift','b'}, {'shift','b'},
+        {'d'},
+      },
       filetype = 'python',
     },
     -- 3. gv — reselect and apply another op
@@ -151,6 +159,11 @@ return {
           'handlers.on_open = function() end',
           'handlers.on_close = function() end',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','v'}, {'j'}, {'y'},
+        {'3'}, {'j'}, {'p'},
+        {'g'}, {'v'}, {'d'},
       },
       filetype = 'lua',
     },
@@ -175,6 +188,12 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'shift','v'}, {'2'}, {'j'},
+        {'shift','.'},
+        {'g'}, {'v'},
+        {'shift','.'},
+      },
       filetype = 'lua',
     },
     -- 5. gv after indent — CSS rules
@@ -197,6 +216,12 @@ return {
           '    border: 1px solid black;',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','v'}, {'2'}, {'j'},
+        {'shift','.'},
+        {'g'}, {'v'},
+        {'shift','.'},
       },
       filetype = 'css',
     },
@@ -222,6 +247,16 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'shift','v'}, {'2'}, {'j'},
+        {'shift',';'},
+        {'s'}, {'/'},
+        {'v'}, {'a'}, {'l'},
+        {'/'},
+        {'r'}, {'e'}, {'s'}, {'u'}, {'l'}, {'t'},
+        {'/'}, {'g'},
+        {'enter'},
+      },
       filetype = 'lua',
     },
     -- 7. visual :s — rename across constant block
@@ -245,6 +280,17 @@ return {
           ')',
         } },
       },
+      expected_keystrokes = {
+        {'shift','v'}, {'2'}, {'j'},
+        {'shift',';'},
+        {'s'}, {'/'},
+        {'shift','s'}, {'t'}, {'a'}, {'t'}, {'u'}, {'s'},
+        {'/'},
+        {'shift','h'}, {'shift','t'}, {'shift','t'}, {'shift','p'},
+        {'shift','-'},
+        {'/'}, {'g'},
+        {'enter'},
+      },
       filetype = 'go',
     },
     -- 8. gv after uppercase — reselect and apply another operator
@@ -267,6 +313,12 @@ return {
           '  LET Z = X + Y;',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'shift','v'}, {'2'}, {'j'},
+        {'g'}, {'shift','u'},
+        {'g'}, {'v'},
+        {'shift','.'},
       },
       filetype = 'javascript',
     },

@@ -88,6 +88,9 @@ return {
           'local validate = require("validate")',
         } },
       },
+      expected_keystrokes = {
+        {'v'}, {'e'}, {'l'}, {'d'},
+      },
       filetype = 'lua',
     },
     -- 2. v + e + ~ — toggle case on word
@@ -111,6 +114,9 @@ return {
           'const base_url = "https://api.example.com";',
         } },
       },
+      expected_keystrokes = {
+        {'v'}, {'e'}, {'shift','`'},
+      },
       filetype = 'javascript',
     },
     -- 3. v + e + y — select and yank
@@ -129,6 +135,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 1, col = 18 } },
+      },
+      expected_keystrokes = {
+        {'v'}, {'e'}, {'y'},
       },
       filetype = 'lua',
     },
@@ -154,6 +163,9 @@ return {
           '    return results',
         } },
       },
+      expected_keystrokes = {
+        {'v'}, {'t'}, {'shift','0'}, {'d'},
+      },
       filetype = 'python',
     },
     -- 5. v + f + d — select through a character
@@ -174,6 +186,9 @@ return {
         { type = 'buffer_match', expected = {
           'export PATH/usr/bin:/bin',
         } },
+      },
+      expected_keystrokes = {
+        {'v'}, {'f'}, {'shift',';'}, {'d'},
       },
       filetype = 'sh',
     },
@@ -201,6 +216,13 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'v'},
+        {'/'},
+        {'shift','t'}, {'shift','o'}, {'shift','d'}, {'shift','o'},
+        {'enter'},
+        {'e'}, {'d'},
+      },
       filetype = 'rust',
     },
     -- 7. v + e + c — change a word
@@ -224,6 +246,11 @@ return {
           '};',
         } },
       },
+      expected_keystrokes = {
+        {'v'}, {'e'}, {'c'},
+        {'t'}, {'o'}, {'t'}, {'a'}, {'l'},
+        {'escape'},
+      },
       filetype = 'javascript',
     },
     -- 8. v + $ + gU — select to end of line and uppercase
@@ -244,6 +271,9 @@ return {
         { type = 'buffer_match', expected = {
           'message = "PLEASE VERIFY YOUR EMAIL ADDRESS NOW"',
         } },
+      },
+      expected_keystrokes = {
+        {'v'}, {'shift','4'}, {'g'}, {'shift','u'},
       },
       filetype = 'python',
     },

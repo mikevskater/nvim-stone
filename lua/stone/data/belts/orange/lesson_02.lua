@@ -92,6 +92,13 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift','9'},
+        {'w'}, {'i'}, {'d'}, {'t'}, {'h'},
+        {','}, {'space'},
+        {'h'}, {'e'}, {'i'}, {'g'}, {'h'}, {'t'},
+        {'escape'},
+      },
       filetype = 'javascript',
     },
     -- 2. ci( — change inner parens (reinforce)
@@ -113,6 +120,11 @@ return {
           'def dispatch():',
           '    handle_event(event)',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift','9'},
+        {'e'}, {'v'}, {'e'}, {'n'}, {'t'},
+        {'escape'},
       },
       filetype = 'python',
     },
@@ -137,6 +149,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'a'}, {'shift','['},
+      },
       filetype = 'rust',
     },
     -- 4. di{ — delete inner braces (keep braces, clear body)
@@ -159,6 +174,9 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'i'}, {'shift','['},
+      },
       filetype = 'lua',
     },
     -- 5. di[ — delete inner brackets
@@ -180,6 +198,9 @@ return {
           'const colors = [];',
           'const sizes = [1, 2, 3, 4, 5];',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'i'}, {'['},
       },
       filetype = 'javascript',
     },
@@ -204,6 +225,11 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift',','},
+        {'shift','t'},
+        {'escape'},
+      },
       filetype = 'typescript',
     },
     -- 7. yi( — yank inner parens (cursor stays at start)
@@ -222,6 +248,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { row = 2, col = 10 } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'i'}, {'shift','9'},
       },
       filetype = 'python',
     },
@@ -243,6 +272,15 @@ return {
         { type = 'buffer_match', expected = {
           'options = { verbose: false }',
         } },
+      },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift','['},
+        {'space'},
+        {'v'}, {'e'}, {'r'}, {'b'}, {'o'}, {'s'}, {'e'},
+        {'shift',';'}, {'space'},
+        {'f'}, {'a'}, {'l'}, {'s'}, {'e'},
+        {'space'},
+        {'escape'},
       },
       filetype = 'ruby',
     },
