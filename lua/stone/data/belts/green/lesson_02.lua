@@ -53,6 +53,11 @@ return {
           'This is a common mistake',
         } },
       },
+      expected_keystrokes = {
+        {'ctrl','h'},
+        {'e'},
+        {'escape'},
+      },
       filetype = 'text',
     },
     {
@@ -73,6 +78,13 @@ return {
         { type = 'buffer_match', expected = {
           'local correct_name = 42',
         } },
+      },
+      expected_keystrokes = {
+        {'ctrl','w'},
+        {'c'}, {'o'}, {'r'}, {'r'}, {'e'}, {'c'}, {'t'},
+        {'shift','-'},
+        {'n'}, {'a'}, {'m'}, {'e'},
+        {'escape'},
       },
       filetype = 'lua',
     },
@@ -97,6 +109,17 @@ return {
           '    print("fixed")',
         } },
       },
+      expected_keystrokes = {
+        {'ctrl','u'},
+        {'space'}, {'space'}, {'space'}, {'space'},
+        {'p'}, {'r'}, {'i'}, {'n'}, {'t'},
+        {'shift','9'},
+        {'shift','\''},
+        {'f'}, {'i'}, {'x'}, {'e'}, {'d'},
+        {'shift','\''},
+        {'shift','0'},
+        {'escape'},
+      },
       filetype = 'python',
     },
     {
@@ -118,6 +141,14 @@ return {
         { type = 'buffer_match', expected = {
           'return config.settings.value',
         } },
+      },
+      expected_keystrokes = {
+        {'ctrl','w'}, {'ctrl','w'},
+        {'.'},
+        {'s'}, {'e'}, {'t'}, {'t'}, {'i'}, {'n'}, {'g'}, {'s'},
+        {'.'},
+        {'v'}, {'a'}, {'l'}, {'u'}, {'e'},
+        {'escape'},
       },
       filetype = 'lua',
     },

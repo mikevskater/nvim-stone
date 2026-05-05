@@ -58,6 +58,11 @@ return {
           'local client = server',
         } },
       },
+      expected_keystrokes = {
+        {'ctrl','r'},
+        {'shift','\''},
+        {'escape'},
+      },
       filetype = 'lua',
     },
     {
@@ -82,6 +87,11 @@ return {
           'const TIMEOUT = 5000',
         } },
       },
+      expected_keystrokes = {
+        {'ctrl','r'},
+        {'a'},
+        {'escape'},
+      },
       filetype = 'javascript',
     },
     {
@@ -105,6 +115,14 @@ return {
           'SELECT * FROM users WHERE user_id = 42',
         } },
       },
+      expected_keystrokes = {
+        {'ctrl','r'}, {'shift','\''},
+        {'space'},
+        {'='},
+        {'space'},
+        {'4'}, {'2'},
+        {'escape'},
+      },
       filetype = 'sql',
     },
     {
@@ -127,6 +145,16 @@ return {
           'local config = load_settings()',
           'local backup = config',
         } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'i'}, {'w'},
+        {'j'},
+        {'shift','a'},
+        {'space'},
+        {'='},
+        {'space'},
+        {'ctrl','r'}, {'shift','\''},
+        {'escape'},
       },
       filetype = 'lua',
     },

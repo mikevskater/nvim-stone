@@ -54,6 +54,11 @@ return {
           'key\tvalue',
         } },
       },
+      expected_keystrokes = {
+        {'ctrl','v'},
+        {'tab'},
+        {'escape'},
+      },
       filetype = 'text',
     },
     {
@@ -73,6 +78,12 @@ return {
       validation = {
         { type = 'regex_match', pattern = 'Copyright .+ 2024 Acme Corp', line = 1 },
       },
+      expected_keystrokes = {
+        {'ctrl','k'},
+        {'shift','c'},
+        {'o'},
+        {'escape'},
+      },
       filetype = 'text',
     },
     {
@@ -91,6 +102,12 @@ return {
       },
       validation = {
         { type = 'regex_match', pattern = 'input .+ output', line = 1 },
+      },
+      expected_keystrokes = {
+        {'ctrl','k'},
+        {'-'},
+        {'shift','.'},
+        {'escape'},
       },
       filetype = 'text',
     },
@@ -112,6 +129,11 @@ return {
       },
       validation = {
         { type = 'regex_match', pattern = 'RESET="', line = 1 },
+      },
+      expected_keystrokes = {
+        {'ctrl','v'},
+        {'escape'},
+        {'escape'},
       },
       filetype = 'sh',
     },

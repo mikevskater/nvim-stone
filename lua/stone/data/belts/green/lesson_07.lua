@@ -62,6 +62,11 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'r'}, {'e'}, {'s'},
+        {'ctrl','n'},
+        {'escape'},
+      },
       filetype = 'lua',
     },
     {
@@ -84,6 +89,11 @@ return {
       },
       validation = {
         { type = 'regex_match', pattern = 'local result = calculateMonthlyPayment', line = 4 },
+      },
+      expected_keystrokes = {
+        {'c'}, {'a'}, {'l'}, {'c'},
+        {'ctrl','n'},
+        {'escape'},
       },
       filetype = 'lua',
     },
@@ -108,6 +118,11 @@ return {
       validation = {
         { type = 'regex_match', pattern = '%.navigation%-sidebar%-container', line = 5 },
       },
+      expected_keystrokes = {
+        {'n'}, {'a'}, {'v'},
+        {'ctrl','n'},
+        {'escape'},
+      },
       filetype = 'css',
     },
     {
@@ -128,6 +143,11 @@ return {
       },
       validation = {
         { type = 'regex_match', pattern = 'local active = connection', line = 3 },
+      },
+      expected_keystrokes = {
+        {'c'}, {'o'}, {'n'},
+        {'ctrl','p'},
+        {'escape'},
       },
       filetype = 'lua',
     },

@@ -57,6 +57,14 @@ return {
           'let y = 20',
         } },
       },
+      expected_keystrokes = {
+        {'ctrl','o'}, {'k'},
+        {'ctrl','o'}, {'shift','a'},
+        {';'},
+        {'ctrl','o'}, {'j'},
+        {'2'}, {'0'},
+        {'escape'},
+      },
       filetype = 'javascript',
     },
     {
@@ -77,6 +85,11 @@ return {
       },
       validation = {
         { type = 'regex_match', pattern = '^%s+local cfg = {}' , line = 2 },
+      },
+      expected_keystrokes = {
+        {'ctrl','o'},
+        {'shift','.'}, {'shift','.'},
+        {'escape'},
       },
       filetype = 'lua',
     },
@@ -109,6 +122,15 @@ return {
       validation = {
         { type = 'buffer_match', line = 9, expected_line = 'local result = compute(alpha, beta, gamma, delta) -- centered' },
       },
+      expected_keystrokes = {
+        {'ctrl','o'},
+        {'z'}, {'z'},
+        {'space'},
+        {'-'}, {'-'},
+        {'space'},
+        {'c'}, {'e'}, {'n'}, {'t'}, {'e'}, {'r'}, {'e'}, {'d'},
+        {'escape'},
+      },
       filetype = 'lua',
     },
     {
@@ -133,6 +155,14 @@ return {
           'local name = "Alice"',
           'local greeting = "Hi"',
         } },
+      },
+      expected_keystrokes = {
+        {'ctrl','o'}, {'g'}, {'g'},
+        {'ctrl','o'}, {'d'}, {'d'},
+        {'shift','\''},
+        {'shift','h'}, {'i'},
+        {'shift','\''},
+        {'escape'},
       },
       filetype = 'lua',
     },

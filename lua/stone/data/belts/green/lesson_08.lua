@@ -58,6 +58,12 @@ return {
       validation = {
         { type = 'regex_match', pattern = 'import .+ from "react"', line = 4 },
       },
+      expected_keystrokes = {
+        {'space'}, {'space'},
+        {'i'}, {'m'},
+        {'ctrl','x'}, {'ctrl','l'},
+        {'escape'},
+      },
       filetype = 'javascript',
     },
     {
@@ -85,6 +91,16 @@ return {
           'local green = require("stone.data.belts.green")',
         } },
       },
+      expected_keystrokes = {
+        {'s'}, {'t'}, {'o'}, {'n'}, {'e'},
+        {'.'},
+        {'d'}, {'a'}, {'t'}, {'a'},
+        {'.'},
+        {'b'}, {'e'}, {'l'}, {'t'}, {'s'},
+        {'.'},
+        {'g'}, {'r'}, {'e'}, {'e'}, {'n'},
+        {'escape'},
+      },
       filetype = 'lua',
     },
     {
@@ -109,6 +125,12 @@ return {
       validation = {
         { type = 'regex_match', pattern = 'console%.log', line = 5 },
       },
+      expected_keystrokes = {
+        {'space'}, {'space'}, {'space'}, {'space'},
+        {'c'}, {'o'}, {'n'},
+        {'ctrl','x'}, {'ctrl','l'},
+        {'escape'},
+      },
       filetype = 'javascript',
     },
     {
@@ -131,6 +153,12 @@ return {
       },
       validation = {
         { type = 'regex_match', pattern = 'assert%.equals', line = 4 },
+      },
+      expected_keystrokes = {
+        {'space'}, {'space'},
+        {'a'}, {'s'}, {'s'}, {'e'}, {'r'}, {'t'},
+        {'ctrl','x'}, {'ctrl','l'},
+        {'escape'},
       },
       filetype = 'lua',
     },
