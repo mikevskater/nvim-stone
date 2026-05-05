@@ -38,7 +38,7 @@
 ---@class StoneKeyboardConfig
 ---@field enabled boolean Master toggle for the keyboard pane.
 ---@field layout 'qwerty'|'dvorak'|'colemak' Char→key resolution table. Day-one: qwerty.
----@field geometry 'ansi_101'|'matrix' Physical key layout. Day-one: ansi_101, matrix.
+---@field geometry 'ansi_101'|'matrix'|'glove80' Physical key layout.
 ---@field upcoming integer Number of fade levels (next + N upcoming highlighted).
 ---@field height integer? Pane row height. nil = auto-derive from geometry.
 ---@field min_height integer Suppress pane when &lines < this value.
@@ -91,7 +91,7 @@ M.defaults = {
   keyboard = {
     enabled = true,
     layout = 'qwerty',
-    geometry = 'ansi_101',
+    geometry = 'glove80',
     upcoming = 5,
     height = nil,
     min_height = 30,

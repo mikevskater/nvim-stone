@@ -90,6 +90,99 @@ describe('keyboard.geometry.ansi_101', function()
   end)
 end)
 
+describe('keyboard.geometry.glove80', function()
+  local geom = require('stone.keyboard.geometry.glove80')
+
+  it('passes the schema check', function()
+    local count = check_geometry(geom)
+    assert.equals(80, count)
+  end)
+
+  it('declares its name', function()
+    assert.equals('glove80', geom.meta.name)
+  end)
+
+  it('marks KeyF and KeyJ as homing', function()
+    assert.is_true(geom.keys.KeyF.homing == true)
+    assert.is_true(geom.keys.KeyJ.homing == true)
+  end)
+
+  it('includes Glove80-specific custom-code keys', function()
+    assert.is_table(geom.keys.Magic)
+    assert.is_table(geom.keys.Lower)
+  end)
+
+  it('includes all alphanumeric, punctuation, and modifier keys', function()
+    -- Letters
+    for c in ('abcdefghijklmnopqrstuvwxyz'):gmatch('.') do
+      local code = 'Key' .. c:upper()
+      assert.is_table(geom.keys[code], code .. ' missing')
+    end
+    -- Digits
+    for d = 0, 9 do
+      assert.is_table(geom.keys['Digit' .. d], 'Digit' .. d .. ' missing')
+    end
+    -- Function keys
+    for n = 1, 10 do
+      assert.is_table(geom.keys['F' .. n], 'F' .. n .. ' missing')
+    end
+    -- Punctuation
+    for _, code in ipairs({
+      'Backquote', 'Minus', 'Equal', 'BracketLeft', 'BracketRight',
+      'Backslash', 'Semicolon', 'Quote', 'Comma', 'Period', 'Slash',
+    }) do
+      assert.is_table(geom.keys[code], code .. ' missing')
+    end
+    -- Modifiers and specials
+    for _, code in ipairs({
+      'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
+      'AltLeft', 'AltRight', 'MetaLeft',
+      'Tab', 'Escape', 'Enter', 'Space', 'Backspace', 'Delete',
+      'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+      'Home', 'End', 'PageUp', 'PageDown',
+    }) do
+      assert.is_table(geom.keys[code], code .. ' missing')
+    end
+  end)
+
+  it('splits letters by hand correctly', function()
+    -- Q,A,Z left; P,L right
+    assert.equals('left',  geom.keys.KeyQ.hand)
+    assert.equals('left',  geom.keys.KeyA.hand)
+    assert.equals('left',  geom.keys.KeyZ.hand)
+    assert.equals('right', geom.keys.KeyP.hand)
+    assert.equals('right', geom.keys.KeyL.hand)
+  end)
+
+  it('places thumb-cluster keys in the gap between halves at rows 4-5', function()
+    -- 12 thumb keys: 6 per side, at x in [6, 12), rows 4-5
+    local thumbs = {
+      ShiftLeft = true, ControlLeft = true, Lower = true,
+      MetaLeft = true, ControlRight = true, ShiftRight = true,
+      Backspace = true, Delete = true, AltLeft = true,
+      AltRight = true, Enter = true, Space = true,
+    }
+    for code in pairs(thumbs) do
+      local key = geom.keys[code]
+      assert.is_table(key, code .. ' missing')
+      assert.is_true(key.x >= 6 and key.x < 12,
+        code .. ' (x=' .. key.x .. ') not in gap area [6, 12)')
+      assert.is_true(key.row == 4 or key.row == 5,
+        code .. ' must be on row 4 or 5')
+      assert.equals(5, key.finger, code .. ' must be a thumb (finger=5)')
+    end
+  end)
+
+  it('keeps the gap area clear on rows 0-3 (no thumb keys above row 4)', function()
+    for code, key in pairs(geom.keys) do
+      if key.row <= 3 then
+        assert.is_false(key.x >= 6 and key.x < 12,
+          code .. ' (row=' .. key.row .. ', x=' .. key.x .. ') sits in the thumb-cluster gap')
+      end
+    end
+  end)
+end)
+
 describe('keyboard.geometry.matrix', function()
   local geom = require('stone.keyboard.geometry.matrix')
 
