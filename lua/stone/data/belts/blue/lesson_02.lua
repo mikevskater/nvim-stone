@@ -58,6 +58,9 @@ return {
       validation = {
         { type = 'cursor_position', target = { 3, 3 } },
       },
+      expected_keystrokes = {
+        {'shift','8'},
+      },
       filetype = 'lua',
     },
     {
@@ -80,6 +83,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', target = { 3, 8 } },
+      },
+      expected_keystrokes = {
+        {'shift','3'},
       },
       filetype = 'lua',
     },
@@ -109,6 +115,9 @@ return {
       validation = {
         { type = 'cursor_position', target = { 1, 29 } },
       },
+      expected_keystrokes = {
+        {'shift','8'},
+      },
       filetype = 'lua',
     },
     {
@@ -133,6 +142,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', target = { 3, 6 } },
+      },
+      expected_keystrokes = {
+        {'g'}, {'shift','8'},
       },
       filetype = 'lua',
     },
@@ -159,6 +171,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', target = { 4, 25 } },
+      },
+      expected_keystrokes = {
+        {'g'}, {'shift','3'},
       },
       filetype = 'lua',
     },
