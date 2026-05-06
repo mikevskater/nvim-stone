@@ -64,6 +64,11 @@ return {
           '-- end',
         } },
       },
+      expected_keystrokes = {
+        {'y'}, {'y'},
+        {'g'}, {'p'},
+        {'p'},
+      },
       filetype = 'lua',
     },
     {
@@ -95,6 +100,11 @@ return {
           'end',
         } },
       },
+      expected_keystrokes = {
+        {'y'}, {'y'},
+        {'3'}, {'j'},
+        {']'}, {'p'},
+      },
       filetype = 'lua',
     },
     {
@@ -125,6 +135,11 @@ return {
           '  return true',
           '  -- place return here',
         } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'y'},
+        {'3'}, {'j'},
+        {'['}, {'p'},
       },
       filetype = 'lua',
     },
@@ -159,6 +174,13 @@ return {
           'item = process()',
           '-- end',
         } },
+      },
+      expected_keystrokes = {
+        {'y'}, {'y'},
+        {'3'}, {'j'},
+        {'g'}, {'p'},
+        {'g'}, {'p'},
+        {'g'}, {'p'},
       },
       filetype = 'lua',
     },

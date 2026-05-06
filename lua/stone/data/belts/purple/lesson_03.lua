@@ -62,6 +62,11 @@ return {
           'export PATH="/usr/local/bin:$PATH"',
         } },
       },
+      expected_keystrokes = {
+        {'shift', "'"}, {'shift', '='}, {'y'}, {'y'},
+        {'3'}, {'j'},
+        {'shift', "'"}, {'shift', '='}, {'p'},
+      },
       filetype = 'sh',
     },
     {
@@ -88,6 +93,13 @@ return {
           'local backup_env = "development"',
           'local deploy_target = "production"',
         } },
+      },
+      expected_keystrokes = {
+        {'shift', "'"}, {'shift', '='}, {'y'}, {'i'}, {'w'},
+        {'j'}, {'j'},
+        {'f'}, {'shift', "'"}, {'l'},
+        {'d'}, {'i'}, {'w'},
+        {'shift', "'"}, {'shift', '='}, {'shift', 'p'},
       },
       filetype = 'lua',
     },
@@ -119,6 +131,13 @@ return {
           'port: 3000',
         } },
       },
+      expected_keystrokes = {
+        {'shift', 'v'},
+        {'j'},
+        {'shift', "'"}, {'shift', '='}, {'y'},
+        {'j'}, {'j'},
+        {'shift', "'"}, {'shift', '='}, {'p'},
+      },
       filetype = 'yaml',
     },
     {
@@ -146,6 +165,11 @@ return {
           '  save(data)',
           'end',
         } },
+      },
+      expected_keystrokes = {
+        {'shift', "'"}, {'shift', '='}, {'d'}, {'d'},
+        {'g'}, {'g'},
+        {'shift', "'"}, {'shift', '='}, {'shift', 'p'},
       },
       filetype = 'lua',
     },

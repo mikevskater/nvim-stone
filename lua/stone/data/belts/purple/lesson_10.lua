@@ -58,6 +58,14 @@ return {
       validation = {
         { type = 'cursor_position', target = { 3, 0 } },
       },
+      expected_keystrokes = {
+        {'shift', 'a'},
+        {'space'}, {'-'}, {'-'}, {'space'},
+        {'d'}, {'o'}, {'n'}, {'e'},
+        {'escape'},
+        {'g'}, {'g'},
+        {"'"}, {'.'},
+      },
       filetype = 'lua',
     },
     {
@@ -79,6 +87,11 @@ return {
       },
       validation = {
         { type = 'cursor_position', target = { 2, 0 } },
+      },
+      expected_keystrokes = {
+        {'2'}, {'y'}, {'y'},
+        {'shift', 'g'},
+        {"'"}, {'['},
       },
       filetype = 'lua',
     },
@@ -103,6 +116,13 @@ return {
       validation = {
         { type = 'cursor_position', target = { 4, 0 } },
       },
+      expected_keystrokes = {
+        {'shift', 'v'},
+        {'j'},
+        {'escape'},
+        {'g'}, {'g'},
+        {"'"}, {'shift', '.'},
+      },
       filetype = 'lua',
     },
     {
@@ -125,6 +145,14 @@ return {
       validation = {
         { type = 'cursor_position', target = { 2, 0 } },
       },
+      expected_keystrokes = {
+        {'shift', 'a'},
+        {'space'}, {'-'}, {'-'}, {'space'},
+        {'i'}, {'n'}, {'s'}, {'e'}, {'r'}, {'t'},
+        {'escape'},
+        {'3'}, {'j'},
+        {"'"}, {'shift', '6'},
+      },
       filetype = 'lua',
     },
     {
@@ -146,6 +174,10 @@ return {
       },
       validation = {
         { type = 'cursor_position', target = { 3, 0 } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'d'},
+        {"'"}, {'['},
       },
       filetype = 'lua',
     },
