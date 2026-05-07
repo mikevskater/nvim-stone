@@ -11,9 +11,9 @@
 local M = {
   meta = {
     name = "glove80",
-    rows = 6,
+    rows = 7,
     units_wide = 18,
-    units_tall = 6,
+    units_tall = 7,
   },
   keys = {
     -- Row 0 — Function row (innermost col empty; 5 keys per side)
@@ -70,7 +70,7 @@ local M = {
     Semicolon = { x = 16, y = 3, w = 1, label = ";",   finger = 1, hand = "right", row = 3 },
     Quote     = { x = 17, y = 3, w = 1, label = "'",   finger = 1, hand = "right", row = 3 },
 
-    -- Row 4 — Bottom alpha row + upper thumb cluster
+    -- Row 4 — Bottom alpha row (thumbs moved to rows 5/6)
     -- Outer left: ` Z X C V B
     Backquote = { x = 0, y = 4, w = 1, label = "`", finger = 1, hand = "left",  row = 4 },
     KeyZ      = { x = 1, y = 4, w = 1, label = "Z", finger = 1, hand = "left",  row = 4 },
@@ -78,14 +78,6 @@ local M = {
     KeyC      = { x = 3, y = 4, w = 1, label = "C", finger = 3, hand = "left",  row = 4 },
     KeyV      = { x = 4, y = 4, w = 1, label = "V", finger = 4, hand = "left",  row = 4 },
     KeyB      = { x = 5, y = 4, w = 1, label = "B", finger = 4, hand = "left",  row = 4 },
-    -- Left thumb (upper): LSHFT LCTRL LOWER
-    ShiftLeft    = { x = 6,  y = 4, w = 1, label = "Shft", finger = 5, hand = "left",  row = 4 },
-    ControlLeft  = { x = 7,  y = 4, w = 1, label = "Ctrl", finger = 5, hand = "left",  row = 4 },
-    Lower        = { x = 8,  y = 4, w = 1, label = "Lwr",  finger = 5, hand = "left",  row = 4 },
-    -- Right thumb (upper): LGUI RCTRL RSHFT (LGUI = MetaLeft scancode)
-    MetaLeft     = { x = 9,  y = 4, w = 1, label = "Win",  finger = 5, hand = "right", row = 4 },
-    ControlRight = { x = 10, y = 4, w = 1, label = "Ctrl", finger = 5, hand = "right", row = 4 },
-    ShiftRight   = { x = 11, y = 4, w = 1, label = "Shft", finger = 5, hand = "right", row = 4 },
     -- Outer right: N M , . / PgUp
     KeyN   = { x = 12, y = 4, w = 1, label = "N",    finger = 4, hand = "right", row = 4 },
     KeyM   = { x = 13, y = 4, w = 1, label = "M",    finger = 4, hand = "right", row = 4 },
@@ -94,27 +86,38 @@ local M = {
     Slash  = { x = 16, y = 4, w = 1, label = "/",    finger = 1, hand = "right", row = 4 },
     PageUp = { x = 17, y = 4, w = 1, label = "PgUp", finger = 1, hand = "right", row = 4 },
 
-    -- Row 5 — Bottom edge row + lower thumb cluster
+    -- Row 5 — Bottom edge row + upper thumb cluster (dropped from row 4).
+    -- Right thumb keys are shifted +1 col so x=9 forms a visual gap between halves.
     -- Outer left (innermost col empty): MAGIC HOME END LEFT RIGHT
     Magic      = { x = 0, y = 5, w = 1, label = "Mag",   finger = 1, hand = "left", row = 5 },
     Home       = { x = 1, y = 5, w = 1, label = "Home",  finger = 1, hand = "left", row = 5 },
     End        = { x = 2, y = 5, w = 1, label = "End",   finger = 2, hand = "left", row = 5 },
     ArrowLeft  = { x = 3, y = 5, w = 1, label = "Left",  finger = 3, hand = "left", row = 5 },
     ArrowRight = { x = 4, y = 5, w = 1, label = "Right", finger = 4, hand = "left", row = 5 },
-    -- Left thumb (lower): BSPC DEL LALT
-    Backspace = { x = 6, y = 5, w = 1, label = "Bksp", finger = 5, hand = "left", row = 5 },
-    Delete    = { x = 7, y = 5, w = 1, label = "Del",  finger = 5, hand = "left", row = 5 },
-    AltLeft   = { x = 8, y = 5, w = 1, label = "Alt",  finger = 5, hand = "left", row = 5 },
-    -- Right thumb (lower): RALT RET SPACE
-    AltRight = { x = 9,  y = 5, w = 1, label = "Alt",   finger = 5, hand = "right", row = 5 },
-    Enter    = { x = 10, y = 5, w = 1, label = "Enter", finger = 5, hand = "right", row = 5 },
-    Space    = { x = 11, y = 5, w = 1, label = "Space", finger = 5, hand = "right", row = 5 },
+    -- Left thumb (upper): LSHFT LCTRL LOWER
+    ShiftLeft    = { x = 6,  y = 5, w = 1, label = "Shft", finger = 5, hand = "left",  row = 5 },
+    ControlLeft  = { x = 7,  y = 5, w = 1, label = "Ctrl", finger = 5, hand = "left",  row = 5 },
+    Lower        = { x = 8,  y = 5, w = 1, label = "Lwr",  finger = 5, hand = "left",  row = 5 },
+    -- Right thumb (upper): LGUI RCTRL RSHFT (LGUI = MetaLeft scancode)
+    MetaLeft     = { x = 10, y = 5, w = 1, label = "Win",  finger = 5, hand = "right", row = 5 },
+    ControlRight = { x = 11, y = 5, w = 1, label = "Ctrl", finger = 5, hand = "right", row = 5 },
+    ShiftRight   = { x = 12, y = 5, w = 1, label = "Shft", finger = 5, hand = "right", row = 5 },
     -- Outer right (innermost col empty): UP DOWN [ ] PGDN
     ArrowUp      = { x = 13, y = 5, w = 1, label = "Up",   finger = 4, hand = "right", row = 5 },
     ArrowDown    = { x = 14, y = 5, w = 1, label = "Down", finger = 3, hand = "right", row = 5 },
     BracketLeft  = { x = 15, y = 5, w = 1, label = "[",    finger = 2, hand = "right", row = 5 },
     BracketRight = { x = 16, y = 5, w = 1, label = "]",    finger = 1, hand = "right", row = 5 },
     PageDown     = { x = 17, y = 5, w = 1, label = "PgDn", finger = 1, hand = "right", row = 5 },
+
+    -- Row 6 — Lower thumb cluster (alone on its row, visually below the alphas).
+    -- Left thumb (lower): BSPC DEL LALT
+    Backspace = { x = 6, y = 6, w = 1, label = "Bksp", finger = 5, hand = "left", row = 6 },
+    Delete    = { x = 7, y = 6, w = 1, label = "Del",  finger = 5, hand = "left", row = 6 },
+    AltLeft   = { x = 8, y = 6, w = 1, label = "Alt",  finger = 5, hand = "left", row = 6 },
+    -- Right thumb (lower): RALT RET SPACE (col gap at x=9)
+    AltRight = { x = 10, y = 6, w = 1, label = "Alt",   finger = 5, hand = "right", row = 6 },
+    Enter    = { x = 11, y = 6, w = 1, label = "Enter", finger = 5, hand = "right", row = 6 },
+    Space    = { x = 12, y = 6, w = 1, label = "Space", finger = 5, hand = "right", row = 6 },
   },
 }
 

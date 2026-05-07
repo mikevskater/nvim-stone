@@ -18,6 +18,8 @@ local unsub_highlight = nil
 local unsub_hit = nil
 ---@type function?
 local unsub_miss = nil
+---@type function?
+local unsub_freeplay = nil
 ---@type StoneKeyboardGeometry?
 local current_geometry = nil
 ---@type table?
@@ -163,6 +165,13 @@ function M.open(workspace_win, events, geometry, opts)
     flash(data and data.code, 'stone_kbd_miss')
   end)
 
+  -- Free-play: flash actual keypresses when no expected_keystrokes is active
+  -- (after lesson completion or for un-backfilled lessons). Reuses the hit
+  -- style so it reads as "yep, that key was pressed."
+  unsub_freeplay = events:on('keyboard:freeplay', function(data)
+    flash(data and data.code, 'stone_kbd_hit')
+  end)
+
   render(merged_map())
 end
 
@@ -178,6 +187,7 @@ function M.close()
   if unsub_highlight then unsub_highlight(); unsub_highlight = nil end
   if unsub_hit       then unsub_hit();       unsub_hit       = nil end
   if unsub_miss      then unsub_miss();      unsub_miss      = nil end
+  if unsub_freeplay  then unsub_freeplay();  unsub_freeplay  = nil end
   if pane_augroup then
     pcall(vim.api.nvim_del_augroup_by_id, pane_augroup)
     pane_augroup = nil

@@ -5,7 +5,8 @@
 
 local FINGERS = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true }
 local HANDS = { left = true, right = true }
-local ROWS = { [0] = true, [1] = true, [2] = true, [3] = true, [4] = true, [5] = true }
+-- Row 6 is used by Glove80's lower thumb cluster (placed below the alphas).
+local ROWS = { [0] = true, [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true }
 
 local function check_geometry(geom)
   -- Meta block
@@ -154,8 +155,9 @@ describe('keyboard.geometry.glove80', function()
     assert.equals('right', geom.keys.KeyL.hand)
   end)
 
-  it('places thumb-cluster keys in the gap between halves at rows 4-5', function()
-    -- 12 thumb keys: 6 per side, at x in [6, 12), rows 4-5
+  it('places thumb-cluster keys in the gap between halves at rows 5-6', function()
+    -- 12 thumb keys: 6 per side. Upper cluster on row 5, lower cluster on
+    -- row 6. Left half at x=6..8; gap at x=9; right half at x=10..12.
     local thumbs = {
       ShiftLeft = true, ControlLeft = true, Lower = true,
       MetaLeft = true, ControlRight = true, ShiftRight = true,
@@ -165,19 +167,31 @@ describe('keyboard.geometry.glove80', function()
     for code in pairs(thumbs) do
       local key = geom.keys[code]
       assert.is_table(key, code .. ' missing')
-      assert.is_true(key.x >= 6 and key.x < 12,
-        code .. ' (x=' .. key.x .. ') not in gap area [6, 12)')
-      assert.is_true(key.row == 4 or key.row == 5,
-        code .. ' must be on row 4 or 5')
+      assert.is_true(key.x >= 6 and key.x <= 12,
+        code .. ' (x=' .. key.x .. ') not in gap area [6, 12]')
+      assert.is_true(key.row == 5 or key.row == 6,
+        code .. ' must be on row 5 or 6, got ' .. tostring(key.row))
       assert.equals(5, key.finger, code .. ' must be a thumb (finger=5)')
     end
   end)
 
-  it('keeps the gap area clear on rows 0-3 (no thumb keys above row 4)', function()
+  it('leaves a column gap between thumb halves at x=9', function()
+    -- No key may occupy x=9 anywhere in the geometry — that column is the
+    -- visual separator between the left and right thumb halves.
     for code, key in pairs(geom.keys) do
-      if key.row <= 3 then
-        assert.is_false(key.x >= 6 and key.x < 12,
-          code .. ' (row=' .. key.row .. ', x=' .. key.x .. ') sits in the thumb-cluster gap')
+      assert.is_false(key.x == 9,
+        code .. ' sits in the thumb-cluster column gap (x=9)')
+    end
+  end)
+
+  it('keeps the gap area clear on rows 0-4 (no thumb keys above row 5)', function()
+    -- On the alpha rows the right half starts at x=12 (KeyN etc.), so the
+    -- alpha-row gap is x=6..11. The thumb cluster widens this gap to
+    -- x=6..12 only on rows 5-6 (where x=12 is ShiftRight/Space).
+    for code, key in pairs(geom.keys) do
+      if key.row <= 4 then
+        assert.is_false(key.x >= 6 and key.x <= 11,
+          code .. ' (row=' .. key.row .. ', x=' .. key.x .. ') sits in the alpha-row gap')
       end
     end
   end)

@@ -2,13 +2,23 @@
 -- Single-purpose: stateful keyboard-pane tracker. Subscribes to
 -- lesson:start / exercise:start / key:pressed, maintains a pointer into
 -- the active exercise's `expected_keystrokes`, computes the upcoming-N
--- highlight map, and emits keyboard:hit / keyboard:miss / keyboard:highlight.
+-- highlight map, and emits keyboard:hit / keyboard:miss / keyboard:freeplay
+-- / keyboard:highlight.
 -- Pure logic: no `vim.api` calls.
 -- Dependencies: stone.keyboard.layouts.qwerty (default layout), EventBus
 
 local M = {}
 
 local DEFAULT_LAYOUT = require('stone.keyboard.layouts.qwerty')
+
+-- Modifiers whose left/right variant choice depends on the main key's hand.
+-- Touch-typing rule: use the OPPOSITE-hand modifier so the same hand isn't
+-- responsible for the modifier and the chord key.
+local SIDED_MODIFIERS = {
+  shift = { left = 'ShiftRight',   right = 'ShiftLeft' },
+  ctrl  = { left = 'ControlRight', right = 'ControlLeft' },
+  alt   = { left = 'AltRight',     right = 'AltLeft' },
+}
 
 -- Shifted-symbol lookup for QWERTY (used to translate `{"shift",";"}` → ":").
 local SHIFTED = {
@@ -84,6 +94,7 @@ end
 ---@field events EventBus
 ---@field upcoming integer
 ---@field layout StoneKeyboardLayout
+---@field geometry StoneKeyboardGeometry?
 ---@field expected_keystrokes string[][]?
 ---@field pointer integer
 ---@field unsubs function[]
@@ -92,7 +103,7 @@ Tracker.__index = Tracker
 
 ---Create a tracker bound to an event bus. Subscribes immediately.
 ---@param events EventBus
----@param opts? { upcoming?: integer, layout?: StoneKeyboardLayout }
+---@param opts? { upcoming?: integer, layout?: StoneKeyboardLayout, geometry?: StoneKeyboardGeometry }
 ---@return StoneKeyboardTracker
 function M.new(events, opts)
   opts = opts or {}
@@ -100,6 +111,7 @@ function M.new(events, opts)
   self.events = events
   self.upcoming = opts.upcoming or 5
   self.layout = opts.layout or DEFAULT_LAYOUT
+  self.geometry = opts.geometry
   self.expected_keystrokes = nil
   self.pointer = 1
   self.unsubs = {}
@@ -134,7 +146,14 @@ end
 ---@private
 ---@param data { key: string, count: integer }
 function Tracker:_handle_key(data)
+  -- Free-play mode: lesson has no expected_keystrokes (or pointer is past
+  -- the last one). Light up the actual key so the visualization stays
+  -- responsive — useful after lesson completion or for un-backfilled lessons.
   if not self.expected_keystrokes or self.pointer > #self.expected_keystrokes then
+    local code = self:_actual_code(data.key)
+    if code then
+      self.events:emit('keyboard:freeplay', { code = code, key = data.key })
+    end
     return
   end
   local expected = self.expected_keystrokes[self.pointer]
@@ -171,6 +190,21 @@ function Tracker:_primary_code(keystroke)
   return nil
 end
 
+---Compute the codes (main + side-aware modifiers) for a keystroke. Used by
+---callers that want to flash every key in the chord, not just the main key.
+---@private
+---@param keystroke string[]
+---@return string[]
+function Tracker:_all_codes(keystroke)
+  local out = {}
+  local main_hand = self:_main_hand(keystroke)
+  for _, name in ipairs(keystroke) do
+    local code = self:_resolve_code(name, main_hand)
+    if code then table.insert(out, code) end
+  end
+  return out
+end
+
 ---@private
 ---@param key string
 ---@return string?
@@ -186,6 +220,44 @@ function Tracker:_actual_code(key)
   return nil
 end
 
+---Resolve which physical-key code a name maps to within a keystroke. Honors
+---the touch-typing rule that modifiers should be pressed by the opposite hand
+---from the chord's main key — e.g., capital-T is shift+t with t on the left
+---hand, so we highlight ShiftRight, not ShiftLeft.
+---@private
+---@param name string entry from the keystroke (e.g. 'shift', 'a')
+---@param main_hand 'left'|'right'? hand of the keystroke's main key
+---@return string? code
+function Tracker:_resolve_code(name, main_hand)
+  local sided = SIDED_MODIFIERS[name]
+  if sided and main_hand and self.geometry then
+    local preferred = sided[main_hand]
+    if preferred and self.geometry.keys[preferred] then
+      return preferred
+    end
+  end
+  local entry = self.layout.keys[name]
+  return entry and entry.code or nil
+end
+
+---Identify the hand of a keystroke's main (non-modifier) key.
+---@private
+---@param keystroke string[]
+---@return 'left'|'right'?
+function Tracker:_main_hand(keystroke)
+  if not self.geometry then return nil end
+  for _, name in ipairs(keystroke) do
+    if not MODIFIERS[name] then
+      local entry = self.layout.keys[name]
+      if entry then
+        local geo_key = self.geometry.keys[entry.code]
+        if geo_key then return geo_key.hand end
+      end
+    end
+  end
+  return nil
+end
+
 ---@return table<string, string>
 function Tracker:get_highlight_map()
   local map = {}
@@ -197,11 +269,12 @@ function Tracker:get_highlight_map()
     if not keystroke then break end
 
     local style = (i == 0) and 'stone_kbd_next' or ('stone_kbd_upcoming_' .. i)
+    local main_hand = self:_main_hand(keystroke)
 
     for _, name in ipairs(keystroke) do
-      local entry = self.layout.keys[name]
-      if entry and not map[entry.code] then
-        map[entry.code] = style
+      local code = self:_resolve_code(name, main_hand)
+      if code and not map[code] then
+        map[code] = style
       end
     end
   end

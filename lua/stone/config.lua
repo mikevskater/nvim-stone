@@ -46,6 +46,7 @@
 ---@field colors StoneKeyboardColorsConfig Partial overrides for the gradient palette.
 ---@field show_home_row boolean Highlight the home row keys with a tinted background.
 ---@field show_finger_colors boolean Color keys by finger assignment (not yet implemented).
+---@field block_incorrect boolean When true, a wrong keystroke is reverted from the workspace buffer (still counted + flashed). Off when no expected_keystrokes is active.
 
 ---@class StoneKeyboardColorsConfig
 ---@field next_bg string?
@@ -99,6 +100,7 @@ M.defaults = {
     colors = {},
     show_home_row = true,
     show_finger_colors = false,
+    block_incorrect = true,
   },
 }
 

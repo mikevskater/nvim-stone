@@ -198,7 +198,7 @@ function M.open(events, state, config)
   local kb_enabled = config and config.keyboard and config.keyboard.enabled
   if kb_enabled == nil then kb_enabled = true end
   if kb_enabled then
-    M._init_keyboard_subsystem(events, config)
+    M._init_keyboard_subsystem(events, config, state)
   end
 end
 
@@ -207,7 +207,8 @@ end
 ---The pane itself is opened lazily on the first exercise:start.
 ---@param events EventBus
 ---@param config StoneConfig
-function M._init_keyboard_subsystem(events, config)
+---@param state State
+function M._init_keyboard_subsystem(events, config, state)
   keyboard_config = config
   local kb = config.keyboard or {}
 
@@ -234,16 +235,34 @@ function M._init_keyboard_subsystem(events, config)
     M.close_keyboard_pane()
   end))
 
+  -- Resolve geometry up-front so the tracker can use it for side-aware
+  -- modifier highlighting (right-shift for left-hand keys, etc.).
+  local geom_name = kb.geometry or 'ansi_101'
+  local geom_ok, geometry = pcall(require, 'stone.keyboard.geometry.' .. geom_name)
+  if not geom_ok then geometry = nil end
+
   local Tracker = require('stone.keyboard.tracker')
-  keyboard_tracker = Tracker.new(events, { upcoming = kb.upcoming or 5 })
+  keyboard_tracker = Tracker.new(events, {
+    upcoming = kb.upcoming or 5,
+    geometry = geometry,
+  })
+
+  -- Optional input-blocker: reverts buffer changes from incorrect keystrokes
+  -- when an exercise has expected_keystrokes. The tracker still emits
+  -- keyboard:miss for visualization + stats; the blocker just undoes the
+  -- buffer effect.
+  if kb.block_incorrect ~= false and state then
+    require('stone.engine.block').start(events, state)
+  end
 end
 
 ---Open the keyboard pane (idempotent). Requires an active session and a
 ---tracker initialized via _init_keyboard_subsystem. Respects config.keyboard.min_height.
 ---@param events EventBus
 ---@param config StoneConfig
+---@param state State?
 ---@return boolean opened true if the pane was newly created
-function M.open_keyboard_pane(events, config)
+function M.open_keyboard_pane(events, config, state)
   if not active or not workspace_win or not vim.api.nvim_win_is_valid(workspace_win) then
     return false
   end
@@ -263,7 +282,7 @@ function M.open_keyboard_pane(events, config)
   -- starts a session with keyboard.enabled=false and later toggles it on, the
   -- subsystem wasn't initialized at session.open time. Bootstrap it now.
   if not keyboard_tracker then
-    M._init_keyboard_subsystem(events, config)
+    M._init_keyboard_subsystem(events, config, state)
   end
 
   keyboard_pane.open(workspace_win, events, geometry, {
@@ -488,6 +507,7 @@ function M._cleanup(events)
     keyboard_tracker = nil
   end
   keyboard_config = nil
+  pcall(function() require('stone.engine.block').stop() end)
   pcall(function() require('stone.ui.keyboard_pane').close() end)
 
   if augroup then

@@ -357,7 +357,7 @@ function M.keyboard_toggle()
     -- Otherwise the user is on the intro/completion screen and the pane
     -- will appear automatically on the next exercise:start.
     if state:get('current.exercise_index') then
-      local opened = session.open_keyboard_pane(events, config)
+      local opened = session.open_keyboard_pane(events, config, state)
       if opened then
         vim.notify('Stone: keyboard pane enabled', vim.log.levels.INFO)
       else

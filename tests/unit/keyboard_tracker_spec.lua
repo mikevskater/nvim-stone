@@ -219,10 +219,89 @@ describe('keyboard.tracker', function()
       assert.equals('stone_kbd_next', map.ShiftLeft)
     end)
 
+    describe('side-aware modifiers (with geometry)', function()
+      local geometry = require('stone.keyboard.geometry.ansi_101')
+
+      it('uses ShiftLeft when the main key is on the right hand', function()
+        local bus = EventBus.new()
+        local tr = Tracker.new(bus, { geometry = geometry })
+        bus:emit('exercise:start', {
+          -- KeyI is right-hand, so opposite-hand shift = ShiftLeft
+          exercise = { expected_keystrokes = { {'shift', 'i'} } },
+        })
+
+        local map = tr:get_highlight_map()
+        assert.equals('stone_kbd_next', map.KeyI)
+        assert.equals('stone_kbd_next', map.ShiftLeft)
+        assert.is_nil(map.ShiftRight)
+      end)
+
+      it('uses ShiftRight when the main key is on the left hand', function()
+        local bus = EventBus.new()
+        local tr = Tracker.new(bus, { geometry = geometry })
+        bus:emit('exercise:start', {
+          -- KeyA is left-hand, so opposite-hand shift = ShiftRight
+          exercise = { expected_keystrokes = { {'shift', 'a'} } },
+        })
+
+        local map = tr:get_highlight_map()
+        assert.equals('stone_kbd_next', map.KeyA)
+        assert.equals('stone_kbd_next', map.ShiftRight)
+        assert.is_nil(map.ShiftLeft)
+      end)
+
+      it('applies the same rule to ctrl', function()
+        local bus = EventBus.new()
+        local tr = Tracker.new(bus, { geometry = geometry })
+        bus:emit('exercise:start', {
+          exercise = { expected_keystrokes = { {'ctrl', 'r'} } },
+        })
+
+        local map = tr:get_highlight_map()
+        assert.equals('stone_kbd_next', map.KeyR)
+        -- KeyR is left-hand → ControlRight
+        assert.equals('stone_kbd_next', map.ControlRight)
+        assert.is_nil(map.ControlLeft)
+      end)
+    end)
+
     it('returns empty map when not armed', function()
       local bus = EventBus.new()
       local tr = Tracker.new(bus)
       assert.same({}, tr:get_highlight_map())
+    end)
+  end)
+
+  describe('keyboard:freeplay', function()
+    it('emits freeplay when expected_keystrokes is unset', function()
+      local bus = EventBus.new()
+      local seen = {}
+      bus:on('keyboard:freeplay', function(d) table.insert(seen, d) end)
+      Tracker.new(bus)
+
+      bus:emit('key:pressed', { key = 'a', count = 1 })
+      assert.equals(1, #seen)
+      assert.equals('KeyA', seen[1].code)
+      assert.equals('a', seen[1].key)
+    end)
+
+    it('emits freeplay after the pointer passes the last keystroke', function()
+      local bus = EventBus.new()
+      local hits, free = {}, {}
+      bus:on('keyboard:hit',      function(d) table.insert(hits, d) end)
+      bus:on('keyboard:freeplay', function(d) table.insert(free, d) end)
+      Tracker.new(bus)
+      bus:emit('exercise:start', { exercise = { expected_keystrokes = { {'a'} } } })
+
+      bus:emit('key:pressed', { key = 'a', count = 1 })
+      assert.equals(1, #hits)
+      assert.equals(0, #free)
+
+      -- Past end — freeplay, not miss
+      bus:emit('key:pressed', { key = 'x', count = 2 })
+      assert.equals(1, #hits)
+      assert.equals(1, #free)
+      assert.equals('KeyX', free[1].code)
     end)
   end)
 
