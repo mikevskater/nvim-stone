@@ -58,6 +58,11 @@ return {
           '  3      "config.lua"         line 8',
         } },
       },
+      expected_keystrokes = {
+        {'l'},
+        {'r'},
+        {'shift', '3'},
+      },
       filetype = 'text',
     },
     {
@@ -85,6 +90,10 @@ return {
           ':b#       Switch to alternate buffer',
           ':e#       Edit alternate file',
         } },
+      },
+      expected_keystrokes = {
+        {'f'}, {'shift', '3'},
+        {'r'}, {'shift', '6'},
       },
       filetype = 'markdown',
     },
@@ -114,6 +123,15 @@ return {
           'vim.cmd("b#")                -- toggle to test again',
         } },
       },
+      expected_keystrokes = {
+        {'c'}, {'i'}, {'shift', "'"},
+        {'b'}, {'shift', '3'},
+        {'escape'},
+        {'j'},
+        {'c'}, {'i'}, {'shift', "'"},
+        {'b'}, {'shift', '3'},
+        {'escape'},
+      },
       filetype = 'lua',
     },
     {
@@ -140,6 +158,11 @@ return {
           'Ctrl-^ is the fastest way to bounce between two files.',
         } },
       },
+      expected_keystrokes = {
+        {'d'}, {'d'},
+        {'j'},
+        {'d'}, {'d'},
+      },
       filetype = 'text',
     },
     {
@@ -163,6 +186,11 @@ return {
           ':e test.lua     -- open test file',
           ':b#             -- toggle back to server.lua',
         } },
+      },
+      expected_keystrokes = {
+        {'d'}, {'d'},
+        {'shift', 'g'},
+        {'p'},
       },
       filetype = 'vim',
     },
