@@ -60,6 +60,12 @@ return {
           'let debug = false;',
         } },
       },
+      expected_keystrokes = {
+        {'shift', '2'}, {'a'},
+        {'shift', '2'}, {'shift', '2'},
+        {'shift', '2'}, {'shift', '2'},
+        {'shift', '2'}, {'shift', '2'},
+      },
       filetype = 'javascript',
       setup = function()
         vim.fn.setreg('a', 'A;\x1bj')
@@ -88,6 +94,12 @@ return {
           '// console.log("result:", y)',
           '// console.log("exiting function")',
         } },
+      },
+      expected_keystrokes = {
+        {'shift', '2'}, {'b'},
+        {'shift', '2'}, {'shift', '2'},
+        {'shift', '2'}, {'shift', '2'},
+        {'shift', '2'}, {'shift', '2'},
       },
       filetype = 'javascript',
       setup = function()
@@ -119,6 +131,10 @@ return {
           'debug_mode = true',
         } },
       },
+      expected_keystrokes = {
+        {'shift', '2'}, {'c'},
+        {'shift', '2'}, {'shift', '2'},
+      },
       filetype = 'python',
       setup = function()
         vim.fn.setreg('c', '0f=lC "REDACTED"\x1bj')
@@ -149,6 +165,13 @@ return {
           '<li>Blog</li>',
           '<li>Contact</li>',
         } },
+      },
+      expected_keystrokes = {
+        {'shift', '2'}, {'d'},
+        {'shift', '2'}, {'shift', '2'},
+        {'shift', '2'}, {'shift', '2'},
+        {'shift', '2'}, {'shift', '2'},
+        {'shift', '2'}, {'shift', '2'},
       },
       filetype = 'html',
       setup = function()

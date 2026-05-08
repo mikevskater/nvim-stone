@@ -61,6 +61,9 @@ return {
           '-- Fix the macro text on line 3 above',
         } },
       },
+      expected_keystrokes = {
+        {'r'}, {'e'},
+      },
       filetype = 'lua',
     },
     {
@@ -84,6 +87,11 @@ return {
           'Ireturn ^[j',
           '-- Should be: Ireturn ^[j',
         } },
+      },
+      expected_keystrokes = {
+        {'f'}, {'r'},
+        {';'},
+        {'x'}, {'p'},
       },
       filetype = 'lua',
     },
@@ -109,6 +117,12 @@ return {
           '-- Should wrap in double quotes, not single',
         } },
       },
+      expected_keystrokes = {
+        {'f'}, {"'"},
+        {'r'}, {'shift', "'"},
+        {';'},
+        {'r'}, {'shift', "'"},
+      },
       filetype = 'lua',
     },
     {
@@ -132,6 +146,11 @@ return {
           'I// ^[j',
           '-- Needed: I// ^[j',
         } },
+      },
+      expected_keystrokes = {
+        {'s'},
+        {'/'}, {'/'},
+        {'escape'},
       },
       filetype = 'lua',
     },

@@ -64,6 +64,10 @@ return {
           'import zlib from "zlib";',
         } },
       },
+      expected_keystrokes = {
+        {'6'},
+        {'shift', '2'}, {'a'},
+      },
       filetype = 'javascript',
       setup = function()
         vim.fn.setreg('a', 'A;\x1bj')
@@ -98,6 +102,10 @@ return {
           'logging:',
         } },
       },
+      expected_keystrokes = {
+        {'4'},
+        {'shift', '2'}, {'b'},
+      },
       filetype = 'yaml',
       setup = function()
         vim.fn.setreg('b', '0xxj')
@@ -130,6 +138,10 @@ return {
           'this.active = true',
         } },
       },
+      expected_keystrokes = {
+        {'5'},
+        {'shift', '2'}, {'c'},
+      },
       filetype = 'javascript',
       setup = function()
         vim.fn.setreg('c', '0f.hciwthis\x1bj')
@@ -161,6 +173,10 @@ return {
           '  notify(user)',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'3'},
+        {'shift', '2'}, {'d'},
       },
       filetype = 'javascript',
       setup = function()

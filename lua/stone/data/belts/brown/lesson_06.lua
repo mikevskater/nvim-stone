@@ -68,6 +68,15 @@ return {
           '}',
         } },
       },
+      expected_keystrokes = {
+        {'shift', ';'},
+        {'2'}, {','}, {'5'},
+        {'space'},
+        {'n'}, {'o'}, {'r'}, {'m'}, {'a'}, {'l'},
+        {'space'},
+        {'shift', '2'}, {'a'},
+        {'enter'},
+      },
       filetype = 'javascript',
       setup = function()
         vim.fn.setreg('a', 'A;\x1b')
@@ -94,6 +103,14 @@ return {
           '// const DB_PASS = "hunter2"',
           '// const JWT_SECRET = "mysecret"',
         } },
+      },
+      expected_keystrokes = {
+        {'shift', ';'},
+        {'shift', '5'},
+        {'n'}, {'o'}, {'r'}, {'m'}, {'a'}, {'l'},
+        {'space'},
+        {'shift', '2'}, {'b'},
+        {'enter'},
       },
       filetype = 'javascript',
       setup = function()
@@ -126,6 +143,15 @@ return {
           'export function deleteUser(id) { return db.remove(id) }',
           'export function listUsers() { return db.findAll() }',
         } },
+      },
+      expected_keystrokes = {
+        {'shift', ';'},
+        {'3'}, {','}, {'5'},
+        {'space'},
+        {'n'}, {'o'}, {'r'}, {'m'}, {'a'}, {'l'},
+        {'space'},
+        {'shift', '2'}, {'c'},
+        {'enter'},
       },
       filetype = 'javascript',
       setup = function()
@@ -165,6 +191,15 @@ return {
           '  }',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'shift', ';'},
+        {'2'}, {','}, {'4'},
+        {'space'},
+        {'n'}, {'o'}, {'r'}, {'m'}, {'a'}, {'l'},
+        {'space'},
+        {'shift', '2'}, {'d'},
+        {'enter'},
       },
       filetype = 'javascript',
       setup = function()

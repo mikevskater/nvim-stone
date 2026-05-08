@@ -59,6 +59,17 @@ return {
           'print("done")',
         } },
       },
+      expected_keystrokes = {
+        {'q'}, {'a'}, {'q'},
+        {'q'}, {'a'},
+        {'shift', 'a'}, {'shift', '0'},
+        {'escape'},
+        {'j'},
+        {'shift', '2'}, {'a'},
+        {'q'},
+        {'g'}, {'g'},
+        {'shift', '2'}, {'a'},
+      },
       filetype = 'python',
     },
     {
@@ -85,6 +96,9 @@ return {
           'city = "Portland"',
           'role = "Engineer"',
         } },
+      },
+      expected_keystrokes = {
+        {'shift', '2'}, {'a'},
       },
       filetype = 'python',
       setup = function()
@@ -123,6 +137,9 @@ return {
           '  gap: 1rem;',
           '}',
         } },
+      },
+      expected_keystrokes = {
+        {'shift', '2'}, {'b'},
       },
       filetype = 'css',
       setup = function()
