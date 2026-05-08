@@ -350,6 +350,7 @@ function M._init_keyboard_subsystem(events, config, state)
     require('stone.keyboard.colors').register({
       upcoming = kb.upcoming,
       colors = kb.colors,
+      upcoming_palette = kb.upcoming_palette,
     })
   end)
 
@@ -422,6 +423,7 @@ function M.open_keyboard_pane(events, config, state)
   keyboard_pane.open(workspace_win, events, geometry, {
     height = kb.height,
     miss_flash_ms = kb.miss_flash_ms,
+    show_legend = kb.show_legend ~= false,
   })
   return true
 end

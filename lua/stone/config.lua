@@ -43,7 +43,9 @@
 ---@field height integer? Pane row height. nil = auto-derive from geometry.
 ---@field min_height integer Suppress pane when &lines < this value.
 ---@field miss_flash_ms integer Duration of the miss-flash highlight on the actual key.
----@field colors StoneKeyboardColorsConfig Partial overrides for the gradient palette.
+---@field colors StoneKeyboardColorsConfig Partial overrides for the named single-color slots (next/base/hit/miss/home_row).
+---@field upcoming_palette StoneKeyboardPaletteEntry[]? Per-position colors for +1, +2, ... Cycles if shorter than the upcoming count. nil = built-in distinct-hue palette.
+---@field show_legend boolean When true, the keyboard pane appends a one-line legend mapping each color to its position label (now / +1 / +2 ...). Auto-hidden when only one upcoming position is visible.
 ---@field show_home_row boolean Highlight the home row keys with a tinted background.
 ---@field show_finger_colors boolean Color keys by finger assignment (not yet implemented).
 ---@field block_incorrect boolean When true, a wrong keystroke is reverted from the workspace buffer (still counted + flashed). Off when no expected_keystrokes is active.
@@ -59,6 +61,10 @@
 ---@field miss_fg string?
 ---@field home_row_bg string?
 ---@field home_row_fg string?
+
+---@class StoneKeyboardPaletteEntry
+---@field bg string
+---@field fg string
 
 local M = {}
 
@@ -98,8 +104,10 @@ M.defaults = {
     min_height = 30,
     miss_flash_ms = 200,
     colors = {},
+    upcoming_palette = nil,
+    show_legend = true,
     show_home_row = true,
-    show_finger_colors = false,
+    show_finger_colors = true,
     block_incorrect = true,
   },
 }

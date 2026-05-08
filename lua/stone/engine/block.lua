@@ -1,10 +1,19 @@
 -- stone/engine/block.lua
 -- Single-purpose: revert workspace buffer changes caused by incorrect
--- keystrokes when expected_keystrokes is active. Maintains a "rollback
--- target" snapshot (lines + cursor + mode) anchored at exercise:start and
--- refreshed after each keyboard:hit. On keyboard:miss, schedules a restore
--- that runs after Vim has processed the offending key. Misses are still
--- visualized + counted upstream — this only undoes the buffer effect.
+-- keystrokes when expected_keystrokes is active. On keyboard:miss, takes a
+-- synchronous snapshot of the pre-key state (vim.on_key fires before Vim
+-- processes the key, so the state at miss-emit time is still good) and
+-- schedules a restore that runs once Vim has applied the offending key's
+-- effect. Misses are still visualized + counted upstream — this only undoes
+-- the buffer effect.
+--
+-- Design notes: an earlier version captured on every keyboard:hit and shared
+-- a single `target` snapshot. That created a race — when a hit and a miss
+-- fired close enough together that vim.schedule didn't drain between them,
+-- the hit's deferred capture ran AFTER Vim processed the wrong key and
+-- poisoned `target` with the bad state, so the restore reverted to the bad
+-- state. Capturing synchronously at miss time, with a per-miss local
+-- snapshot, eliminates that race entirely.
 -- Dependencies: lib/events, lib/state (read-only)
 
 local M = {}
@@ -12,11 +21,8 @@ local M = {}
 ---@class StoneBlockSnapshot
 ---@field lines string[]
 ---@field cursor integer[] {row, col}
----@field mode string vim.fn.mode() result, one of 'n','i','R','v','V','\22'
+---@field mode string vim.fn.mode() result, one of 'n','i','R','v','V','\22','no',...
 ---@field bufnr integer
-
----@type StoneBlockSnapshot?
-local target = nil
 
 ---@type State?
 local state_ref = nil
@@ -28,20 +34,30 @@ local unsubs = {}
 local active = false
 
 ---@type boolean
----True between exercise:start and exercise:complete. Gates capture/restore
----so deferred (vim.schedule) callbacks queued by a final correct keystroke
----don't run after the exercise finishes — that would leave a fresh target
----armed during the post-completion free-play window.
+---True between exercise:start and exercise:complete. Gates restore so a
+---deferred callback queued by a wrong keystroke at the very end of an
+---exercise doesn't fire during the post-completion free-play window.
 local exercise_active = false
 
----Capture the current workspace state as the new rollback target. Skips
----when no workspace buffer is registered or the buffer is invalid.
----@return boolean captured
-local function capture()
-  if not state_ref then return false end
+---@type boolean
+---True from the moment a miss is detected until its scheduled restore has
+---fired. Suppresses additional misses in the same restore window — without
+---this, a chain of wrong keystrokes would each capture a progressively-worse
+---state (each on_key sees the post-previous-wrong-key buffer because the
+---earlier restore hasn't run yet) and the last restore would land on the
+---worst snapshot. With the gate, only the first miss's pre-key snapshot is
+---used, and the restore rolls back the entire run of wrong keystrokes.
+local restore_pending = false
+
+---Synchronously snapshot the workspace state at the call site. Called from
+---inside the keyboard:miss handler so the snapshot reflects state BEFORE Vim
+---has processed the wrong key (vim.on_key fires before key dispatch).
+---@return StoneBlockSnapshot?
+local function snapshot()
+  if not state_ref then return nil end
   local bufnr = state_ref:get('session.workspace_buf')
   local winid = state_ref:get('session.workspace_win')
-  if not bufnr or not vim.api.nvim_buf_is_valid(bufnr) then return false end
+  if not bufnr or not vim.api.nvim_buf_is_valid(bufnr) then return nil end
 
   local cursor = { 1, 0 }
   if winid and vim.api.nvim_win_is_valid(winid) then
@@ -49,16 +65,15 @@ local function capture()
     if ok then cursor = c end
   end
 
-  target = {
+  return {
     lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false),
     cursor = cursor,
     mode = vim.fn.mode(),
     bufnr = bufnr,
   }
-  return true
 end
 
----Force out of insert/replace/visual into normal mode, idempotently.
+---Force out of insert/replace/visual/op-pending into normal mode, idempotently.
 local function to_normal()
   local m = vim.fn.mode()
   if m == 'n' then return end
@@ -66,33 +81,34 @@ local function to_normal()
     pcall(vim.cmd, 'stopinsert')
     return
   end
-  -- Visual / select / cmdline-pending: feedkeys Esc with 'nx' to flush
+  -- Visual / select / op-pending / cmdline: feedkeys Esc with 'nx' to flush
   pcall(vim.api.nvim_feedkeys,
     vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'nx', false)
 end
 
----Restore the buffer + cursor + mode from the current target snapshot.
-local function restore()
-  if not target then return end
-  local bufnr = target.bufnr
+---Apply a snapshot: force normal mode, set buffer lines, restore cursor,
+---and re-enter insert/replace if the snapshot was in that mode. Operator-
+---pending and visual modes are NOT re-entered — they're transient states
+---the user re-creates with their next correct keystroke.
+---@param snap StoneBlockSnapshot
+local function apply(snap)
+  if not snap then return end
+  local bufnr = snap.bufnr
   if not vim.api.nvim_buf_is_valid(bufnr) then return end
 
   to_normal()
 
-  pcall(vim.api.nvim_buf_set_lines, bufnr, 0, -1, false, target.lines)
+  pcall(vim.api.nvim_buf_set_lines, bufnr, 0, -1, false, snap.lines)
 
   local winid = state_ref and state_ref:get('session.workspace_win') or nil
   if winid and vim.api.nvim_win_is_valid(winid) then
-    local row = math.max(1, math.min(target.cursor[1], #target.lines))
-    local line = target.lines[row] or ''
-    local col = math.max(0, math.min(target.cursor[2], #line))
+    local row = math.max(1, math.min(snap.cursor[1], #snap.lines))
+    local line = snap.lines[row] or ''
+    local col = math.max(0, math.min(snap.cursor[2], #line))
     pcall(vim.api.nvim_win_set_cursor, winid, { row, col })
   end
 
-  -- Re-enter the snapshot mode if it was insert; visual is not restored
-  -- because re-establishing the selection is fragile and the user's next
-  -- correct keystroke usually re-enters the desired mode anyway.
-  if target.mode:match('^[iR]') then
+  if snap.mode:match('^[iR]') then
     pcall(vim.cmd, 'startinsert')
   end
 end
@@ -104,42 +120,33 @@ function M.start(events, state)
   if active then return end
   active = true
   state_ref = state
-  target = nil
+  restore_pending = false
 
-  -- Anchor on exercise start: this is the canonical "user is at a valid
-  -- starting point" moment.
   table.insert(unsubs, events:on('exercise:start', function()
     exercise_active = true
-    -- Defer one tick so the workspace's initial_content has settled before
-    -- we snapshot.
-    vim.schedule(function()
-      if exercise_active then capture() end
-    end)
+    restore_pending = false
   end))
 
-  -- After a correct keystroke, the post-key buffer state is the new valid
-  -- rollback target. Defer until vim has actually processed the key.
-  table.insert(unsubs, events:on('keyboard:hit', function()
-    vim.schedule(function()
-      if exercise_active then capture() end
-    end)
-  end))
-
-  -- On a wrong keystroke, schedule a revert. Vim processes the key after
-  -- on_key returns; vim.schedule queues our restore for the following tick,
-  -- so by then any buffer effect of the wrong key is in place and gets
-  -- overwritten by the snapshot.
+  -- Snapshot synchronously: the keyboard:miss event is dispatched from
+  -- inside vim.on_key, BEFORE Vim has processed the offending key. The
+  -- buffer/cursor/mode at this exact moment is the post-(last-correct-key)
+  -- state — the state we want to restore to. Capturing here avoids any
+  -- shared-mutable-target race with the deferred capture-on-hit that the
+  -- previous design used.
   table.insert(unsubs, events:on('keyboard:miss', function()
+    if not exercise_active or restore_pending then return end
+    local snap = snapshot()
+    if not snap then return end
+    restore_pending = true
     vim.schedule(function()
-      if exercise_active then restore() end
+      if exercise_active then apply(snap) end
+      restore_pending = false
     end)
   end))
 
-  -- Once the exercise completes, blocking is no longer wanted — the user
-  -- may want to experiment freely before advancing.
   table.insert(unsubs, events:on('exercise:complete', function()
     exercise_active = false
-    target = nil
+    restore_pending = false
   end))
 end
 
@@ -149,10 +156,10 @@ function M.stop()
     if type(fn) == 'function' then pcall(fn) end
   end
   unsubs = {}
-  target = nil
   state_ref = nil
   active = false
   exercise_active = false
+  restore_pending = false
 end
 
 ---@return boolean

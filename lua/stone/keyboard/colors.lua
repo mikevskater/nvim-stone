@@ -1,6 +1,6 @@
 -- stone/keyboard/colors.lua
 -- Single-purpose: register keyboard-pane highlight groups and styles
--- (gradient generated from config) with nvim-float.
+-- (next + per-position distinct hues) with nvim-float.
 -- Dependencies: nvim-float
 
 ---@class StoneKeyboardColorConfig
@@ -15,9 +15,14 @@
 ---@field home_row_bg string
 ---@field home_row_fg string
 
+---@class StoneKeyboardPaletteEntry
+---@field bg string
+---@field fg string
+
 ---@class StoneKeyboardColorOpts
----@field upcoming integer? Total visible groups (next + fade levels, default 5)
+---@field upcoming integer? Total visible groups (next + upcoming, default 5)
 ---@field colors table? Partial StoneKeyboardColorConfig overriding defaults
+---@field upcoming_palette StoneKeyboardPaletteEntry[]? Per-position colors for +1, +2, ... If shorter than needed, the palette cycles.
 
 local M = {}
 
@@ -35,37 +40,19 @@ local DEFAULT_COLORS = {
   home_row_fg = '#AAAAFF',
 }
 
----@param hex string
----@return integer, integer, integer
-local function parse_hex(hex)
-  hex = hex:gsub('^#', '')
-  return tonumber(hex:sub(1, 2), 16),
-         tonumber(hex:sub(3, 4), 16),
-         tonumber(hex:sub(5, 6), 16)
-end
-
----@param r integer
----@param g integer
----@param b integer
----@return string
-local function format_hex(r, g, b)
-  return string.format('#%02X%02X%02X', r, g, b)
-end
-
----Linear interpolate between two hex colors.
----@param a_hex string
----@param b_hex string
----@param t number 0..1 (0=a, 1=b)
----@return string
-local function lerp_hex(a_hex, b_hex, t)
-  local ar, ag, ab = parse_hex(a_hex)
-  local br, bg, bb = parse_hex(b_hex)
-  return format_hex(
-    math.floor(ar + (br - ar) * t + 0.5),
-    math.floor(ag + (bg - ag) * t + 0.5),
-    math.floor(ab + (bb - ab) * t + 0.5)
-  )
-end
+---Default palette for upcoming positions (+1, +2, ...). Distinct hues so the
+---order of upcoming keys reads at a glance; a brightness gradient alone made
+---it hard to tell "next-but-one" from "next-but-four".
+---@type StoneKeyboardPaletteEntry[]
+local DEFAULT_UPCOMING_PALETTE = {
+  { bg = '#FF8C00', fg = '#000000' },  -- +1: dark orange
+  { bg = '#FF69B4', fg = '#000000' },  -- +2: hot pink
+  { bg = '#00CED1', fg = '#000000' },  -- +3: dark turquoise
+  { bg = '#7FFF00', fg = '#000000' },  -- +4: chartreuse
+  { bg = '#9370DB', fg = '#FFFFFF' },  -- +5: medium purple
+  { bg = '#FFA07A', fg = '#000000' },  -- +6: light salmon
+  { bg = '#20B2AA', fg = '#000000' },  -- +7: light sea green
+}
 
 ---Register keyboard-pane styles and highlight groups with nvim-float.
 ---@param opts StoneKeyboardColorOpts?
@@ -73,6 +60,9 @@ function M.register(opts)
   opts = opts or {}
   local upcoming = opts.upcoming or 5
   local colors = vim.tbl_extend('force', DEFAULT_COLORS, opts.colors or {})
+  local palette = (opts.upcoming_palette and #opts.upcoming_palette > 0)
+    and opts.upcoming_palette
+    or DEFAULT_UPCOMING_PALETTE
 
   local styles = {
     stone_kbd_next     = 'StoneKbdNext',
@@ -81,10 +71,10 @@ function M.register(opts)
     stone_kbd_miss     = 'StoneKbdMiss',
     stone_kbd_home_row = 'StoneKbdHomeRow',
   }
-  -- `upcoming` is the total visible group count (next + fades). Fade levels
-  -- needed = upcoming - 1.
-  local fade_levels = math.max(0, upcoming - 1)
-  for i = 1, fade_levels do
+  -- `upcoming` is the total visible group count (next + upcoming positions).
+  -- Per-position styles needed = upcoming - 1.
+  local upcoming_levels = math.max(0, upcoming - 1)
+  for i = 1, upcoming_levels do
     styles['stone_kbd_upcoming_' .. i] = 'StoneKbdUpcoming' .. i
   end
 
@@ -95,11 +85,12 @@ function M.register(opts)
     StoneKbdMiss    = { bg = colors.miss_bg,     fg = colors.miss_fg, bold = true },
     StoneKbdHomeRow = { bg = colors.home_row_bg, fg = colors.home_row_fg },
   }
-  for i = 1, fade_levels do
-    local t = i / (fade_levels + 1)
+  for i = 1, upcoming_levels do
+    -- Cycle through the palette if upcoming_levels exceeds palette length.
+    local entry = palette[((i - 1) % #palette) + 1]
     highlights['StoneKbdUpcoming' .. i] = {
-      bg = lerp_hex(colors.next_bg, colors.base_bg, t),
-      fg = lerp_hex(colors.next_fg, colors.base_fg, t),
+      bg = entry.bg,
+      fg = entry.fg,
     }
   end
 

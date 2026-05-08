@@ -48,6 +48,46 @@ local function merged_map()
   return out
 end
 
+---Count how many distinct upcoming positions are visible in the gradient.
+---Returns 0 if no `next` style is set, 1 if only `next`, 2 if next + +1, etc.
+---Sparse maps are tolerated: we use the highest +N suffix present.
+---@return integer
+local function visible_position_count()
+  local has_next = false
+  local max_upcoming = 0
+  for _, style in pairs(current_map) do
+    if style == 'stone_kbd_next' then
+      has_next = true
+    else
+      local n = style:match('^stone_kbd_upcoming_(%d+)$')
+      if n then
+        n = tonumber(n)
+        if n and n > max_upcoming then max_upcoming = n end
+      end
+    end
+  end
+  if not has_next and max_upcoming == 0 then return 0 end
+  return max_upcoming + (has_next and 1 or 0)
+end
+
+---Append a legend row to the ContentBuilder mapping each visible position
+---to its color. Skipped when only the `next` key is highlighted (1 position
+---= no ambiguity to clarify) or when show_legend is disabled.
+---@param cb table ContentBuilder
+---@param positions integer how many positions to legend (>= 2)
+local function append_legend(cb, positions)
+  if positions < 2 then return end
+  cb:blank()
+  local spans = { { text = '  ', style = nil } }
+  table.insert(spans, { text = ' now ', style = 'stone_kbd_next' })
+  for i = 1, positions - 1 do
+    table.insert(spans, { text = ' ', style = nil })
+    local label = string.format(' +%d ', i)
+    table.insert(spans, { text = label, style = 'stone_kbd_upcoming_' .. i })
+  end
+  cb:spans(spans)
+end
+
 ---Render the current geometry + highlight_map into the pane buffer.
 ---@param highlight_map table<string, string>
 local function render(highlight_map)
@@ -56,6 +96,10 @@ local function render(highlight_map)
 
   local renderer = require('stone.keyboard.renderer')
   local cb = renderer.render(current_geometry, highlight_map or {}, pane_opts)
+
+  if pane_opts and pane_opts.show_legend ~= false then
+    append_legend(cb, visible_position_count())
+  end
 
   vim.api.nvim_buf_set_option(pane_buf, 'modifiable', true)
   cb:render_to_buffer(pane_buf, namespace)
@@ -69,6 +113,26 @@ local function render(highlight_map)
   pcall(vim.cmd, 'redraw')
 end
 
+---@type integer monotonic id used to coalesce render schedules
+local render_seq = 0
+
+---Schedule a render on the next event-loop tick. Called from event handlers
+---that fire inside vim.on_key — we don't want to mutate the pane buffer or
+---force a `:redraw` while Vim is mid-operator-motion (e.g. between `c` and
+---`w` of `cw`). Doing so risks interrupting Vim's input-processing state
+---machine and has been observed to drop the user out of insert mode after
+---an operator like `cw` completes. Coalescing keeps us at one render per
+---tick even when several events fire back-to-back (hit + highlight + flash
+---clear all stack up during fast typing).
+local function schedule_render()
+  render_seq = render_seq + 1
+  local seq = render_seq
+  vim.schedule(function()
+    if render_seq ~= seq then return end
+    render(merged_map())
+  end)
+end
+
 ---Apply a transient flash overlay to one key, then clear it after flash_ms.
 ---Newer flashes on the same key supersede older ones — the older timer's
 ---clear becomes a no-op via the seq check.
@@ -79,12 +143,12 @@ local function flash(code, style)
   flash_overlays[code] = style
   flash_seq[code] = (flash_seq[code] or 0) + 1
   local seq = flash_seq[code]
-  render(merged_map())
+  schedule_render()
 
   vim.defer_fn(function()
     if flash_seq[code] == seq then
       flash_overlays[code] = nil
-      render(merged_map())
+      schedule_render()
     end
   end, flash_ms)
 end
@@ -94,7 +158,7 @@ end
 ---@param workspace_win integer
 ---@param events EventBus
 ---@param geometry StoneKeyboardGeometry
----@param opts? { height?: integer, char_per_unit?: integer, row_gap_threshold?: number, miss_flash_ms?: integer }
+---@param opts? { height?: integer, char_per_unit?: integer, row_gap_threshold?: number, miss_flash_ms?: integer, show_legend?: boolean }
 function M.open(workspace_win, events, geometry, opts)
   if pane_win and vim.api.nvim_win_is_valid(pane_win) then
     return
@@ -112,7 +176,11 @@ function M.open(workspace_win, events, geometry, opts)
   flash_seq = {}
   namespace = vim.api.nvim_create_namespace('stone_keyboard_pane')
 
-  local height = opts.height or math.max(7, math.ceil(geometry.meta.units_tall))
+  -- Reserve two extra rows for the legend (blank separator + legend line)
+  -- when auto-deriving height. Explicit opts.height is respected as-is.
+  local legend_rows = (opts.show_legend ~= false) and 2 or 0
+  local height = opts.height
+    or (math.max(7, math.ceil(geometry.meta.units_tall)) + legend_rows)
 
   vim.api.nvim_set_current_win(workspace_win)
   vim.cmd('belowright ' .. height .. 'split')
@@ -161,7 +229,7 @@ function M.open(workspace_win, events, geometry, opts)
 
   unsub_highlight = events:on('keyboard:highlight', function(data)
     current_map = (data and data.map) or {}
-    render(merged_map())
+    schedule_render()
   end)
 
   unsub_hit = events:on('keyboard:hit', function(data)
