@@ -39,7 +39,7 @@
 ---@field enabled boolean Master toggle for the keyboard pane.
 ---@field layout 'qwerty'|'dvorak'|'colemak' Char→key resolution table. Day-one: qwerty.
 ---@field geometry 'ansi_101'|'matrix'|'glove80' Physical key layout.
----@field upcoming integer Number of fade levels (next + N upcoming highlighted).
+---@field upcoming integer Total visible key groups (next + fades). 1 = only the next key, 5 = next + 4 fades.
 ---@field height integer? Pane row height. nil = auto-derive from geometry.
 ---@field min_height integer Suppress pane when &lines < this value.
 ---@field miss_flash_ms integer Duration of the miss-flash highlight on the actual key.

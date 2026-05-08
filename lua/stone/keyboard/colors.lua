@@ -16,7 +16,7 @@
 ---@field home_row_fg string
 
 ---@class StoneKeyboardColorOpts
----@field upcoming integer? Number of fade levels (default 5)
+---@field upcoming integer? Total visible groups (next + fade levels, default 5)
 ---@field colors table? Partial StoneKeyboardColorConfig overriding defaults
 
 local M = {}
@@ -81,7 +81,10 @@ function M.register(opts)
     stone_kbd_miss     = 'StoneKbdMiss',
     stone_kbd_home_row = 'StoneKbdHomeRow',
   }
-  for i = 1, upcoming do
+  -- `upcoming` is the total visible group count (next + fades). Fade levels
+  -- needed = upcoming - 1.
+  local fade_levels = math.max(0, upcoming - 1)
+  for i = 1, fade_levels do
     styles['stone_kbd_upcoming_' .. i] = 'StoneKbdUpcoming' .. i
   end
 
@@ -92,8 +95,8 @@ function M.register(opts)
     StoneKbdMiss    = { bg = colors.miss_bg,     fg = colors.miss_fg, bold = true },
     StoneKbdHomeRow = { bg = colors.home_row_bg, fg = colors.home_row_fg },
   }
-  for i = 1, upcoming do
-    local t = i / (upcoming + 1)
+  for i = 1, fade_levels do
+    local t = i / (fade_levels + 1)
     highlights['StoneKbdUpcoming' .. i] = {
       bg = lerp_hex(colors.next_bg, colors.base_bg, t),
       fg = lerp_hex(colors.next_fg, colors.base_fg, t),

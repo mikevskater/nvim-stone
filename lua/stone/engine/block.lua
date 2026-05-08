@@ -27,6 +27,13 @@ local unsubs = {}
 ---@type boolean
 local active = false
 
+---@type boolean
+---True between exercise:start and exercise:complete. Gates capture/restore
+---so deferred (vim.schedule) callbacks queued by a final correct keystroke
+---don't run after the exercise finishes — that would leave a fresh target
+---armed during the post-completion free-play window.
+local exercise_active = false
+
 ---Capture the current workspace state as the new rollback target. Skips
 ---when no workspace buffer is registered or the buffer is invalid.
 ---@return boolean captured
@@ -102,15 +109,20 @@ function M.start(events, state)
   -- Anchor on exercise start: this is the canonical "user is at a valid
   -- starting point" moment.
   table.insert(unsubs, events:on('exercise:start', function()
+    exercise_active = true
     -- Defer one tick so the workspace's initial_content has settled before
     -- we snapshot.
-    vim.schedule(function() capture() end)
+    vim.schedule(function()
+      if exercise_active then capture() end
+    end)
   end))
 
   -- After a correct keystroke, the post-key buffer state is the new valid
   -- rollback target. Defer until vim has actually processed the key.
   table.insert(unsubs, events:on('keyboard:hit', function()
-    vim.schedule(function() capture() end)
+    vim.schedule(function()
+      if exercise_active then capture() end
+    end)
   end))
 
   -- On a wrong keystroke, schedule a revert. Vim processes the key after
@@ -118,12 +130,15 @@ function M.start(events, state)
   -- so by then any buffer effect of the wrong key is in place and gets
   -- overwritten by the snapshot.
   table.insert(unsubs, events:on('keyboard:miss', function()
-    vim.schedule(function() restore() end)
+    vim.schedule(function()
+      if exercise_active then restore() end
+    end)
   end))
 
   -- Once the exercise completes, blocking is no longer wanted — the user
   -- may want to experiment freely before advancing.
   table.insert(unsubs, events:on('exercise:complete', function()
+    exercise_active = false
     target = nil
   end))
 end
@@ -137,6 +152,7 @@ function M.stop()
   target = nil
   state_ref = nil
   active = false
+  exercise_active = false
 end
 
 ---@return boolean

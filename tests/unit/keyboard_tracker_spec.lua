@@ -130,6 +130,21 @@ describe('keyboard.tracker', function()
       assert.equals(1, #only(events, 'keyboard:hit'))
     end)
 
+    it('tracks digit keystrokes (count prefixes like 5j)', function()
+      local bus, events = fresh_bus()
+      local tr = Tracker.new(bus)
+      bus:emit('exercise:start', { exercise = { expected_keystrokes = { {'5'}, {'j'} } } })
+
+      bus:emit('key:pressed', { key = '5', count = 1 })
+      bus:emit('key:pressed', { key = 'j', count = 2 })
+
+      local hits = only(events, 'keyboard:hit')
+      assert.equals(2, #hits)
+      assert.equals('Digit5', hits[1].code)
+      assert.equals('KeyJ', hits[2].code)
+      assert.equals(3, tr:get_pointer())
+    end)
+
     it('translates space to " "', function()
       local bus, events = fresh_bus()
       Tracker.new(bus)
@@ -194,7 +209,8 @@ describe('keyboard.tracker', function()
   describe('get_highlight_map', function()
     it('emits stone_kbd_next for next + upcoming_N for the rest', function()
       local bus = EventBus.new()
-      local tr = Tracker.new(bus, { upcoming = 3 })
+      -- upcoming=4 means 4 total visible groups: next + upcoming_1..3
+      local tr = Tracker.new(bus, { upcoming = 4 })
       bus:emit('exercise:start', {
         exercise = { expected_keystrokes = { {'a'}, {'b'}, {'c'}, {'d'}, {'e'} } },
       })
@@ -205,6 +221,19 @@ describe('keyboard.tracker', function()
       assert.equals('stone_kbd_upcoming_2',   map.KeyC)
       assert.equals('stone_kbd_upcoming_3',   map.KeyD)
       assert.is_nil(map.KeyE) -- beyond upcoming horizon
+    end)
+
+    it('upcoming=1 highlights only the next keystroke', function()
+      local bus = EventBus.new()
+      local tr = Tracker.new(bus, { upcoming = 1 })
+      bus:emit('exercise:start', {
+        exercise = { expected_keystrokes = { {'a'}, {'b'}, {'c'} } },
+      })
+
+      local map = tr:get_highlight_map()
+      assert.equals('stone_kbd_next', map.KeyA)
+      assert.is_nil(map.KeyB)
+      assert.is_nil(map.KeyC)
     end)
 
     it('highlights both modifier and main key for shifted keystrokes', function()
@@ -269,6 +298,33 @@ describe('keyboard.tracker', function()
       local bus = EventBus.new()
       local tr = Tracker.new(bus)
       assert.same({}, tr:get_highlight_map())
+    end)
+  end)
+
+  describe(':-passthrough', function()
+    it('emits freeplay (not miss) when expected is not ":"', function()
+      local bus = EventBus.new()
+      local misses, free = {}, {}
+      bus:on('keyboard:miss',     function(d) table.insert(misses, d) end)
+      bus:on('keyboard:freeplay', function(d) table.insert(free, d) end)
+      local tr = Tracker.new(bus)
+      bus:emit('exercise:start', { exercise = { expected_keystrokes = { {'h'}, {'j'} } } })
+
+      bus:emit('key:pressed', { key = ':', count = 1 })
+      assert.equals(0, #misses)
+      assert.equals(1, #free)
+      assert.equals('Semicolon', free[1].code)
+      -- Pointer must NOT advance on passthrough
+      assert.equals(1, tr:get_pointer())
+    end)
+
+    it('still hits when ":" is the expected key', function()
+      local bus, events = fresh_bus()
+      Tracker.new(bus)
+      bus:emit('exercise:start', { exercise = { expected_keystrokes = { {'shift',';'} } } })
+      bus:emit('key:pressed', { key = ':', count = 1 })
+      assert.equals(1, #only(events, 'keyboard:hit'))
+      assert.equals(0, #only(events, 'keyboard:miss'))
     end)
   end)
 

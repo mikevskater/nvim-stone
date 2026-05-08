@@ -33,6 +33,9 @@ local function resolve_restricted_keys(exercise)
     end
     -- Always allow Esc
     allowed_set['<Esc>'] = true
+    -- Always allow ':' so the user can run Ex commands (:q, :w, :wq) at any
+    -- time regardless of the lesson's whitelist.
+    allowed_set[':'] = true
 
     local restricted = {}
     for _, k in ipairs(ALL_NORMAL_KEYS) do
@@ -42,8 +45,15 @@ local function resolve_restricted_keys(exercise)
     end
     return restricted
   elseif exercise.restricted_keys then
-    -- Blacklist mode: only listed keys are restricted
-    return exercise.restricted_keys
+    -- Blacklist mode: only listed keys are restricted, but ':' is always
+    -- exempt — Ex commands must remain accessible.
+    local out = {}
+    for _, k in ipairs(exercise.restricted_keys) do
+      if k ~= ':' then
+        table.insert(out, k)
+      end
+    end
+    return out
   end
 
   return nil

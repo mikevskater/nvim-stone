@@ -158,8 +158,13 @@ function M.skip()
 end
 
 ---Quit the current session (show summary if work was done).
+---Re-entrant-safe: a no-op if no session is active. This matters because
+---:q on a Stone window routes WinClosed → session → require('stone').quit(),
+---and the cascade of WinClosed events fired as we tear down the windows
+---would otherwise re-enter M.quit and queue duplicate summary popups.
 function M.quit()
   M._ensure_setup()
+  if not state:get('session.active') then return end
 
   -- Show session summary if any lessons were completed
   local session_lessons = state:get('session.lessons_completed') or 0

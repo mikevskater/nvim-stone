@@ -168,6 +168,15 @@ function Tracker:_handle_key(data)
     })
     self.pointer = self.pointer + 1
     self:_emit_highlight()
+  elseif data.key == ':' then
+    -- ':' is always passthrough — the user must be able to run Ex commands
+    -- (:q, :w, :wq) regardless of the expected keystroke. Emit freeplay so
+    -- the keyboard pane still flashes the key, but skip miss so block.lua
+    -- doesn't revert the cmdline-entry attempt.
+    local code = self:_actual_code(':')
+    if code then
+      self.events:emit('keyboard:freeplay', { code = code, key = ':' })
+    end
   else
     self.events:emit('keyboard:miss', {
       expected = expected,
@@ -263,7 +272,11 @@ function Tracker:get_highlight_map()
   local map = {}
   if not self.expected_keystrokes then return map end
 
-  for i = 0, self.upcoming do
+  -- `upcoming` is the total number of visible groups (next + fades). The
+  -- first iteration renders the bright "next" key; subsequent iterations
+  -- render upcoming_1..upcoming_(upcoming-1). upcoming=1 → just next.
+  local total = math.max(0, self.upcoming)
+  for i = 0, total - 1 do
     local idx = self.pointer + i
     local keystroke = self.expected_keystrokes[idx]
     if not keystroke then break end

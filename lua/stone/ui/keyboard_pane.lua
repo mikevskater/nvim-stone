@@ -60,6 +60,13 @@ local function render(highlight_map)
   vim.api.nvim_buf_set_option(pane_buf, 'modifiable', true)
   cb:render_to_buffer(pane_buf, namespace)
   vim.api.nvim_buf_set_option(pane_buf, 'modifiable', false)
+
+  -- Force a screen refresh. Without this, vim defers visual updates while
+  -- it's waiting for more input — cmdline mode (':' commands) and count-
+  -- buffering (e.g. '5j') leave the keyboard pane visually frozen until
+  -- the input completes. The buffer is updated regardless; this just makes
+  -- the redraw happen now.
+  pcall(vim.cmd, 'redraw')
 end
 
 ---Apply a transient flash overlay to one key, then clear it after flash_ms.
