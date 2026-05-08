@@ -431,8 +431,17 @@ end
 
 ---Close the keyboard pane. Tracker stays alive so the next exercise:start
 ---can re-open the pane mid-session. Tracker is disposed only on session close.
+---The `hiding` guard suppresses the WinClosed teardown trigger — we're
+---voluntarily closing our own window (e.g. on lesson:complete), not the user
+---signalling session end via :q.
 function M.close_keyboard_pane()
+  if hiding or closing then
+    pcall(function() require('stone.ui.keyboard_pane').close() end)
+    return
+  end
+  hiding = true
   pcall(function() require('stone.ui.keyboard_pane').close() end)
+  hiding = false
 end
 
 ---Route a teardown trigger (WinClosed / BufWipeout / TabClosed) through
