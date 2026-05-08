@@ -382,12 +382,13 @@ function M._init_keyboard_subsystem(events, config, state)
     geometry = geometry,
   })
 
-  -- Optional input-blocker: reverts buffer changes from incorrect keystrokes
-  -- when an exercise has expected_keystrokes. The tracker still emits
-  -- keyboard:miss for visualization + stats; the blocker just undoes the
-  -- buffer effect.
+  -- Optional input-blocker: swallows wrong keystrokes via buffer-local
+  -- <expr> mappings BEFORE Vim processes them, so the cursor never moves
+  -- and the buffer never mutates. The tracker still emits keyboard:miss
+  -- for visualization + stats; this just stops the wrong key from
+  -- executing.
   if kb.block_incorrect ~= false and state then
-    require('stone.engine.block').start(events, state)
+    require('stone.engine.keyblock').start(events, state)
   end
 end
 
@@ -734,7 +735,7 @@ function M._cleanup(events)
     pcall(function() keyboard_tracker:dispose() end)
     keyboard_tracker = nil
   end
-  pcall(function() require('stone.engine.block').stop() end)
+  pcall(function() require('stone.engine.keyblock').stop() end)
   pcall(function() require('stone.ui.keyboard_pane').close() end)
 
   if augroup then
