@@ -71,6 +71,10 @@ return {
       validation = {
         { type = 'cursor_position', expected = { 1, 0 } },
       },
+      expected_keystrokes = {
+        {'shift', 'g'},
+        {'ctrl', 'o'},
+      },
       filetype = 'python',
     },
     {
@@ -101,6 +105,12 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { 3, 0 } },
+      },
+      expected_keystrokes = {
+        {'/'},
+        {'e'}, {'x'}, {'p'}, {'o'}, {'r'}, {'t'},
+        {'enter'},
+        {'ctrl', 'o'},
       },
       filetype = 'javascript',
     },
@@ -139,6 +149,12 @@ return {
       validation = {
         { type = 'cursor_position', expected = { 1, 0 } },
       },
+      expected_keystrokes = {
+        {'8'}, {'shift', 'g'},
+        {'1'}, {'5'}, {'shift', 'g'},
+        {'ctrl', 'o'},
+        {'ctrl', 'o'},
+      },
       filetype = 'lua',
     },
     {
@@ -170,6 +186,11 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { 10, 0 } },
+      },
+      expected_keystrokes = {
+        {'1'}, {'0'}, {'shift', 'g'},
+        {'ctrl', 'o'},
+        {'ctrl', 'i'},
       },
       filetype = 'python',
     },

@@ -66,6 +66,10 @@ return {
       validation = {
         { type = 'cursor_position', expected = { 1, 30 } },
       },
+      expected_keystrokes = {
+        {'shift', '5'},
+        {'shift', '5'},
+      },
       filetype = 'javascript',
     },
     {
@@ -91,6 +95,9 @@ return {
       validation = {
         { type = 'cursor_position', expected = { 4, 4 } },
       },
+      expected_keystrokes = {
+        {'g'}, {'d'},
+      },
       filetype = 'python',
     },
     {
@@ -113,6 +120,11 @@ return {
           'def compute(a, b):',
           '  return a + b * 2',
         } },
+      },
+      expected_keystrokes = {
+        {'x'},
+        {'f'}, {'shift', '0'},
+        {'x'},
       },
       filetype = 'python',
     },
@@ -145,6 +157,9 @@ return {
       },
       validation = {
         { type = 'cursor_position', expected = { 1, 0 } },
+      },
+      expected_keystrokes = {
+        {'g'}, {'shift', 'd'},
       },
       filetype = 'python',
     },
