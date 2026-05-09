@@ -64,6 +64,11 @@ return {
           'import urllib',
         } },
       },
+      expected_keystrokes = {
+        {'shift', ';'},
+        {'s'}, {'o'}, {'r'}, {'t'},
+        {'enter'},
+      },
       filetype = 'python',
     },
     {
@@ -93,6 +98,13 @@ return {
           'WARN: slow query',
         } },
       },
+      expected_keystrokes = {
+        {'shift', ';'},
+        {'s'}, {'o'}, {'r'}, {'t'},
+        {'space'},
+        {'u'},
+        {'enter'},
+      },
       filetype = 'text',
     },
     {
@@ -121,6 +133,14 @@ return {
           'Carol: 78',
         } },
       },
+      expected_keystrokes = {
+        {'shift', ';'},
+        {'s'}, {'o'}, {'r'}, {'t'},
+        {'shift', '1'},
+        {'space'},
+        {'n'},
+        {'enter'},
+      },
       filetype = 'text',
     },
     {
@@ -148,6 +168,13 @@ return {
           'v3.2.1 - Bug fixes',
           'v10.1.0 - Latest release',
         } },
+      },
+      expected_keystrokes = {
+        {'shift', ';'},
+        {'s'}, {'o'}, {'r'}, {'t'},
+        {'space'},
+        {'n'},
+        {'enter'},
       },
       filetype = 'text',
     },
