@@ -125,10 +125,20 @@ function M.start(events, state)
     end
 
     -- If keyblock has a mapping installed for this byte, the resolver is
-    -- already recording it. Skip to avoid double-counting.
+    -- already recording it. Skip to avoid double-counting — but only when
+    -- we're in a mode where the mapping actually fires (n/v/s/o/i). In
+    -- cmdline ('c*'), confirm prompts ('r*'), or terminal ('t'), the
+    -- mapping does NOT fire, so the resolver doesn't run and on_key is the
+    -- only path that observes the keystroke. Without this gate, typing in
+    -- ':' or '/' after entering the cmdline silently drops the keystroke
+    -- and the tracker never advances.
     local kb_ok, keyblock = pcall(require, 'stone.engine.keyblock')
     if kb_ok and keyblock.is_active() and keyblock.is_mapped_byte(typed) then
-      return
+      local cur_mode = vim.api.nvim_get_mode().mode
+      local first = cur_mode:sub(1, 1)
+      if first ~= 'c' and first ~= 'r' and first ~= 't' then
+        return
+      end
     end
 
     M.record_keystroke(state, typed)

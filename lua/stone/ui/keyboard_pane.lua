@@ -124,6 +124,12 @@ local render_seq = 0
 ---an operator like `cw` completes. Coalescing keeps us at one render per
 ---tick even when several events fire back-to-back (hit + highlight + flash
 ---clear all stack up during fast typing).
+---
+---Synchronous rendering from here is also unsafe for a second reason: this
+---function transitively runs inside keyblock's `<expr>` mapping resolver,
+---and `<expr>` evaluation holds `textlock` — `nvim_buf_set_lines` throws
+---E565 ("Not allowed to change text or change window") when mutated under
+---textlock. `vim.schedule` defers the buffer write out of that context.
 local function schedule_render()
   render_seq = render_seq + 1
   local seq = render_seq

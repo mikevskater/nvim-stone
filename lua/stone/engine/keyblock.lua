@@ -206,12 +206,19 @@ end
 ---always allowed by _resolve anyway.
 ---@param bufnr integer
 local function install_all(bufnr)
-  -- Modes covered:
-  --  '' = normal + visual + select + op-pending (the operator-motion
-  --       phases of `cw` etc. all live here, plus plain normal-mode
-  --       commands)
-  --  'i' = insert (so wrong chars don't get inserted into the buffer)
-  local pending_modes = { '', 'i' }
+  -- Modes covered, enumerated explicitly rather than via the '' shorthand.
+  -- '' expands internally to multiple modes and the expansion does not
+  -- always round-trip cleanly through set/del — observed symptom is
+  -- E31 ("No such mapping <bs> for mode x") on lesson change when del('')
+  -- tries to remove from a mode the matching set('') never installed.
+  -- Listing modes individually keeps mapped_keys 1:1 with what's actually
+  -- installed, so each pcall'd del targets exactly what we put there.
+  --   n = normal
+  --   v = visual + select (covers x and s for the operator-motion phases
+  --       of `cw` etc., plus plain visual commands)
+  --   o = operator-pending
+  --   i = insert (so wrong chars don't get inserted into the buffer)
+  local pending_modes = { 'n', 'v', 'o', 'i' }
 
   -- Letters
   for c = string.byte('a'), string.byte('z') do
